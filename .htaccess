@@ -6,4 +6,5 @@
     RewriteEngine On
     RewriteRule ^p/([0-9]+)(-[a-z0-9-]*)?/?$ partido.php?id=$1 [L,QSA]
     RewriteRule ^club/([a-z0-9-]+)/?$ club.php?s=$1 [L,QSA]
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
 </IfModule>

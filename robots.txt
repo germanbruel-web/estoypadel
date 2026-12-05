@@ -1,0 +1,34 @@
+# ESTOY padel — buscadores y herramientas de IA bienvenidos.
+# Las páginas privadas (paneles, API, datos) quedan fuera.
+User-agent: *
+Allow: /
+Disallow: /admin.php
+Disallow: /clubes.php
+Disallow: /api.php
+Disallow: /seed.php
+Disallow: /diag.php
+Disallow: /data/
+Disallow: /uploads/fotos/
+Disallow: /RESPALDO/
+
+# Crawlers de IA: mismo acceso que los buscadores
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin.php
+Disallow: /clubes.php
+Disallow: /api.php
+Disallow: /seed.php
+Disallow: /diag.php
+Disallow: /data/
+Disallow: /uploads/fotos/
+Disallow: /RESPALDO/
+
+Sitemap: https://estoypadel.com.ar/sitemap.xml

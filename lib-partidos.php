@@ -79,8 +79,39 @@ function ogHtml(string $titulo, string $desc, string $url = '', string $imagen =
 "
          . '<meta name="twitter:card" content="summary_large_image">' . "
 "
-         . '<meta name="twitter:image" content="' . $e($img) . '">' . "
-";
+         . '<meta name="twitter:image" content="' . $e($img) . '">' . "\n"
+         . ($url !== '' ? '<link rel="canonical" href="' . $e($url) . '">' . "\n" : '')
+         . datosEstructuradosHtml();
+}
+
+/** JSON-LD (schema.org) del sitio: le dice a buscadores y herramientas de IA qué es ESTOY padel */
+function datosEstructuradosHtml(): string
+{
+    $base = urlBase();
+    $datos = [
+        '@context' => 'https://schema.org',
+        '@graph'   => [
+            [
+                '@type'       => 'WebSite',
+                '@id'         => $base . '#web',
+                'url'         => $base,
+                'name'        => MARCA,
+                'inLanguage'  => 'es-AR',
+                'description' => OG_DESC,
+                'publisher'   => ['@id' => $base . '#org'],
+            ],
+            [
+                '@type' => 'Organization',
+                '@id'   => $base . '#org',
+                'name'  => MARCA,
+                'url'   => $base,
+                'logo'  => $base . 'icon-192.png',
+                'areaServed' => ['@type' => 'Country', 'name' => 'Argentina'],
+            ],
+        ],
+    ];
+    $json = json_encode($datos, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+    return '<script type="application/ld+json">' . $json . '</script>' . "\n";
 }
 const OG_DESC = '¿Querés jugar hoy o mañana? ¿A tu club le falta gente? Publicás, te encuentran y te escriben por WhatsApp. Gratis y sin registrarte.';
 

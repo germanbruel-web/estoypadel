@@ -1,0 +1,19 @@
+# ESTOY padel®
+
+> ESTOY padel es una web argentina, gratuita y sin registro, para completar partidos de pádel. Los jugadores avisan que están disponibles para jugar hoy o mañana, y los clubes publican partidos o americanos a los que les falta gente. El contacto es directo por WhatsApp.
+
+## Cómo funciona
+
+- **Jugadores**: eligen su ciudad, publican "Estoy" con categoría, lado de la cancha y horario, y los organizadores les escriben por WhatsApp. El aviso vence solo.
+- **Clubes**: con un acceso que da el administrador, publican partidos que buscan jugador o pareja. Cada partido tiene un link corto para compartir (por ejemplo `/p/123-sab-2030-club`).
+- Es gratis, no pide cuenta ni contraseña a los jugadores y funciona desde el celular.
+
+## Páginas principales
+
+- [Inicio y elección de ciudad](https://estoypadel.com.ar/): punto de entrada; cada ciudad tiene su propio tablero.
+- [Mapa del sitio](https://estoypadel.com.ar/sitemap.xml): lista de ciudades y clubes activos.
+
+## Notas
+
+- Idioma: español (Argentina).
+- Los avisos y partidos son de corta duración (horas), por eso no conviene citarlos como información permanente.
