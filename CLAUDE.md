@@ -1,0 +1,65 @@
+# CLAUDE.md — Padel Disponible
+
+## Stack y entorno
+- **Backend**: PHP 8.2+ con PDO (SQLite por defecto; MySQL como alternativa).
+- **Frontend**: HTML5 semántico, CSS propio (`app.css`, `partidos.css`) + Tailwind CDN solo en `index.php`, JavaScript vanilla (`fetch`).
+- **Entorno local**: XAMPP Apache en `http://localhost/padel-disponible/` (opcionalmente expuesto con Cloudflare Tunnel; ver `config.php`).
+- **Producción**: Hostinger. Sin build step: se suben los archivos tal cual.
+- **Base de datos**: `data/padel.sqlite` creado automáticamente al primer acceso. El esquema y las migraciones viven en `db.php`.
+- **Marca visible**: "ESTOY padel" (el proyecto/carpeta se llama padel-disponible).
+
+## Arquitectura de archivos
+```
+padel-disponible/
+├── CLAUDE.md
+├── .htaccess          # Links cortos: /p/<id>-... → partido.php, /club/<slug> → club.php
+├── config.php         # Constantes globales; la mayoría se lee de la tabla `ajustes` (editable en admin)
+├── db.php             # Conexión PDO + creación/migración de esquema (disponibilidades, partidos, clubes, ciudades, banners, estadísticas…)
+├── lib-partidos.php   # Lógica compartida: partidos que buscan jugador, clubes, ciudades, roles, cifrado de accesos
+├── api.php            # API JSON: GET lista / POST action=create|delete|partido_*
+├── index.php          # Tablero principal mobile-first (jugadores disponibles + formulario)
+├── elegir-ciudad.php  # "¿Dónde jugás?" — incluido por index.php, no se abre directo
+├── onboarding.php     # Bienvenida de 3 pantallas (incluido por index.php)
+├── partido.php        # Página de un partido (?id=N | /p/N-...) y alta (?nuevo=1, solo clubes)
+├── club.php           # Página pública de un club (/club/<slug>)
+├── clubes.php         # Login/panel de clubes ("Me falta gente")
+├── admin.php          # Panel admin: ajustes, logo, banners, ciudades, clubes, moderación
+├── seed.php           # Datos de ejemplo (solo localhost)
+├── app.css, partidos.css, img/, *.png, og-*.jpg|png
+├── data/              # .htaccess deny all · padel.sqlite · accesos.key (llave AES) — fuera de git
+├── uploads/           # Imágenes subidas desde admin; .htaccess bloquea ejecutar scripts — fuera de git
+└── RESPALDO/          # Copias viejas, backups de base y zips de subida; .htaccess deny all — fuera de git
+```
+
+## Reglas de seguridad — SIEMPRE
+- Usar **prepared statements** en todas las consultas PDO; nunca interpolar input en SQL.
+- Escapar toda salida HTML con `htmlspecialchars($val, ENT_QUOTES, 'UTF-8')`.
+- Escapar datos en JS con `json_encode` o doble escape antes de insertar en el DOM.
+- Nunca devolver `pin_baja` en respuestas GET/lista de la API.
+- Mantener `/data/.htaccess` y `/RESPALDO/.htaccess` con `Require all denied` (Apache 2.4).
+- No dejar copias (`*-backup.php`, `.sqlite`, `.zip`, scripts de diagnóstico) sueltas en la raíz: van a `RESPALDO/`.
+- Nunca subir `data/`, `uploads/` ni `RESPALDO/` al repo.
+- Limpiar y validar WhatsApp: solo dígitos, longitud 10–15.
+- Honeypot anti-spam: campo `website` debe llegar vacío en POST.
+- PIN de baja: mínimo 4 caracteres, almacenar con `password_hash`.
+
+## Reglas de trabajo
+- Proponer plan breve antes de cambios amplios (> 2 archivos o lógica core).
+- Verificar sintaxis PHP tras cada cambio: `php -l <archivo>`.
+- Probar flujo HTTP/JSON con curl o Postman tras modificar `api.php`.
+- Pedir confirmación antes de **borrar** archivos o modificar `config.php` y `db.php`.
+- Mantener el bundle liviano: sin npm, sin frameworks JS, sin composer salvo necesidad real.
+- Git: repo propio en esta carpeta (rama `main`). Commits atómicos con mensaje descriptivo; usar git en vez de copias `-backup`.
+
+## Convenciones de código
+- PHP: tipos estrictos (`declare(strict_types=1)`), `camelCase` variables, `snake_case` columnas BD.
+- JS: `const`/`let`, arrow functions, sin `var`.
+- CSS: Tailwind utility-first; evitar `<style>` bloques largos.
+- Fechas: siempre UTC internamente; mostrar en zona local del browser.
+- IDs de API: enteros autoincrement; nunca exponer rutas de disco.
+
+## Extensibilidad prevista
+- Agregar club o ciudad: desde `admin.php` (tablas `clubes`, `club_accesos`, `ciudades`).
+- Agregar categoría: editar `$categorias` en `config.php`.
+- Textos, horarios y límites: desde `admin.php` (tabla `ajustes`); los valores por defecto están en `config.php`.
+- Cambiar a MySQL: `DB_DRIVER` y bloque MySQL en `config.php`.

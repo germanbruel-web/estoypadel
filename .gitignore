@@ -1,0 +1,16 @@
+# Datos en vivo (nunca al repo)
+data/*
+!data/.htaccess
+
+# Imágenes subidas desde el admin (contenido, no código)
+uploads/*
+!uploads/.htaccess
+
+# Copias, respaldos y paquetes para subir
+RESPALDO/
+*.zip
+*.sqlite
+*.sqlite-*
+
+# Config local de Claude Code
+.claude/settings.local.json

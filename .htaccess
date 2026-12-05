@@ -1,0 +1,9 @@
+# Links cortos para compartir en WhatsApp
+#   /p/6766-sab-2030-club-sur  → partido.php?id=6766  (después del número, el texto es decorativo)
+#   /club/club-sur             → club.php?s=club-sur
+# Si el hosting no tiene mod_rewrite, los links largos (partido.php?id=…) siguen funcionando.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^p/([0-9]+)(-[a-z0-9-]*)?/?$ partido.php?id=$1 [L,QSA]
+    RewriteRule ^club/([a-z0-9-]+)/?$ club.php?s=$1 [L,QSA]
+</IfModule>

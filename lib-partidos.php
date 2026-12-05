@@ -1,0 +1,750 @@
+<?php
+declare(strict_types=1);
+
+// ============================================================
+//  lib-partidos.php — Partidos que buscan jugador
+//  Un club publica un partido o un americanito al que le falta gente (jugadores o parejas).
+//  Los jugadores se suman desde el link; el organizador elige y les escribe.
+//  Lo usan api.php (acciones partido_*), partido.php y club.php.
+// ============================================================
+
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
+
+// Los partidos los publican solo los clubes, con uno de sus accesos (clubes.php). El administrador da los accesos.
+const PARTIDOS_LIMITE_DIA_CLUB   = 40;  // partidos por día de un mismo club
+const POSTULACIONES_MAX          = 30;  // jugadores que se pueden sumar a un mismo partido
+const POSTULACIONES_LIMITE_IP    = 20;  // veces que una conexión se puede sumar por día
+/** Formatos y cuántos pueden faltar: un partido es de 4 (hasta 3 jugadores o 1 pareja); un americanito, hasta 16 o 4 parejas */
+const FORMATOS     = ['partido' => 'Partido', 'americanito' => 'Americanito'];
+const FALTAN_MAX   = ['partido' => ['jugador' => 3, 'pareja' => 1], 'americanito' => ['jugador' => 16, 'pareja' => 4]];
+/** "Falta 1" · "Faltan 3" · "Falta 1 pareja" · "Faltan 2 parejas" (corto, para etiquetas) */
+function faltanTxt(int $n, string $tipo): string
+{
+    return ($n === 1 ? 'Falta 1' : 'Faltan ' . $n) . ($tipo === 'pareja' ? ($n === 1 ? ' pareja' : ' parejas') : '');
+}
+/** "1 jugador" · "3 jugadores" · "1 pareja" · "2 parejas" */
+function faltanCuantos(int $n, string $tipo): string
+{
+    return $n . ' ' . ($tipo === 'pareja' ? ($n === 1 ? 'pareja' : 'parejas') : ($n === 1 ? 'jugador' : 'jugadores'));
+}
+const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'];
+const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MESES       = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** La marca, siempre en negrita y con ® (marca registrada). MARCA es para textos sin formato (títulos, vista previa). */
+const MARCA = 'ESTOY padel®';
+function marcaHtml(): string { return '<b class="marca">ESTOY padel<sup>®</sup></b>'; }
+
+/** Íconos del sitio (pestaña del navegador y pantalla de inicio del celular). Rutas relativas: sirven con <base>. */
+function iconosHtml(): string
+{
+    return '<link rel="icon" href="favicon.ico" sizes="48x48">' . "
+"
+         . '<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">' . "
+"
+         . '<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">' . "
+"
+         . '<link rel="apple-touch-icon" href="apple-touch-icon.png">' . "
+";
+}
+
+/**
+ * Etiquetas Open Graph (vista previa al compartir en WhatsApp, Facebook, etc.).
+ * Imagen general: og-estoy.jpg (1200×630). Los partidos usan og-partido.png.
+ */
+function ogHtml(string $titulo, string $desc, string $url = '', string $imagen = 'og-estoy.jpg'): string
+{
+    $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+    $img = urlBase() . $imagen;
+    return '<meta property="og:type" content="website">' . "
+"
+         . '<meta property="og:site_name" content="' . MARCA . '">' . "
+"
+         . '<meta property="og:locale" content="es_AR">' . "
+"
+         . '<meta property="og:title" content="' . $e($titulo) . '">' . "
+"
+         . '<meta property="og:description" content="' . $e($desc) . '">' . "
+"
+         . ($url !== '' ? '<meta property="og:url" content="' . $e($url) . '">' . "
+" : '')
+         . '<meta property="og:image" content="' . $e($img) . '">' . "
+"
+         . '<meta property="og:image:width" content="1200">' . "
+"
+         . '<meta property="og:image:height" content="630">' . "
+"
+         . '<meta property="og:image:alt" content="ESTOY padel">' . "
+"
+         . '<meta name="twitter:card" content="summary_large_image">' . "
+"
+         . '<meta name="twitter:image" content="' . $e($img) . '">' . "
+";
+}
+const OG_DESC = '¿Querés jugar hoy o mañana? ¿A tu club le falta gente? Publicás, te encuentran y te escriben por WhatsApp. Gratis y sin registrarte.';
+
+/** Foto de fondo del bloque superior (la del hero que se sube en el panel), como variable CSS --foto */
+function fotoHeaderCss(): string
+{
+    $f = defined('HERO_IMG') ? (string) HERO_IMG : '';
+    if ($f === '' || !preg_match('#^(https?://)?[A-Za-z0-9/_.:-]+$#', $f)) return '';
+    return '<style>:root{--foto:url("' . $f . '")}</style>';
+}
+
+/** Link absoluto de la carpeta del sitio (para la vista previa de WhatsApp y los links para compartir) */
+function urlBase(): string
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+        || str_contains((string) ($_SERVER['HTTP_CF_VISITOR'] ?? ''), 'https');
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    if (!preg_match('/^[a-z0-9.-]+(:\d{1,5})?$/', $host)) $host = 'localhost';
+    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    return ($https ? 'https' : 'http') . '://' . $host . $dir . '/';
+}
+
+/** Carpeta del sitio relativa al dominio, para <base href> (las páginas se sirven también como /p/... y /club/...) */
+function rutaBase(): string
+{
+    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    return $dir . '/';
+}
+
+/** "6766-sab-2030-club-sur": el número manda, el resto es para que el link se entienda */
+function partidoSlug(array $p): string
+{
+    $t   = strtotime($p['fecha_juego']);
+    $dia = DIAS_CORTOS[(int) date('w', $t)];
+    $club = slugCiudad((string) ($p['club_nombre'] ?? $p['club_texto'] ?? '')) ?: 'partido';
+    return $p['id'] . '-' . $dia . '-' . str_replace(':', '', $p['hora']) . '-' . substr($club, 0, 30);
+}
+
+function partidoLink(array $p): string { return 'p/' . partidoSlug($p); }
+
+/** "Sábado 5 de diciembre" */
+function fechaLarga(string $fecha): string
+{
+    $t = strtotime($fecha);
+    return DIAS_LARGOS[(int) date('w', $t)] . ' ' . (int) date('j', $t) . ' de ' . MESES[(int) date('n', $t) - 1];
+}
+
+/** hoy | manana | otro, según la fecha del partido */
+function diaRelativo(string $fecha): string
+{
+    return match ($fecha) {
+        date('Y-m-d') => 'hoy',
+        date('Y-m-d', strtotime('+1 day')) => 'manana',
+        default => 'otro',
+    };
+}
+
+function horaFin(string $fecha, string $hora): string
+{
+    return (new DateTimeImmutable("$fecha $hora:00"))->modify('+' . DURACION_PARTIDO_MIN . ' minutes')->format('H:i');
+}
+
+/** SELECT común: partido + club + ciudad + cuántos se sumaron */
+const PARTIDO_SELECT = "
+    SELECT p.*, cl.nombre AS club_nombre, cl.slug AS club_slug, cl.logo AS club_logo,
+           ci.slug AS ciudad_slug, ci.nombre AS ciudad_nombre, COALESCE(ci.demo, 0) AS ciudad_demo,
+           (SELECT COUNT(*) FROM postulaciones po WHERE po.partido_id = p.id) AS sumados
+    FROM partidos p
+    LEFT JOIN clubes cl ON cl.id = p.club_id
+    LEFT JOIN ciudades ci ON ci.id = p.ciudad_id";
+
+function buscarPartido(PDO $pdo, int $id): ?array
+{
+    $q = $pdo->prepare(PARTIDO_SELECT . " WHERE p.id = :id AND p.expira_en >= :ahora");
+    $q->execute([':id' => $id, ':ahora' => date('Y-m-d H:i:s')]);
+    return $q->fetch() ?: null;
+}
+
+/** Datos que se pueden mostrar a cualquiera (nunca WhatsApp, PIN ni tokens) */
+/** Logo de un club, solo si es un archivo subido desde el panel */
+function logoClub(?string $logo): string
+{
+    return preg_match('#^uploads/club-[a-f0-9]{16}\.(jpg|png|webp|gif)$#', (string) $logo) && is_file(__DIR__ . '/' . $logo) ? (string) $logo : '';
+}
+
+/** Logo del club o, si no tiene, sus iniciales (para páginas PHP) */
+function logoClubHtml(string $nombre, ?string $logo, string $clase = 'clogo'): string
+{
+    $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+    if (($l = logoClub($logo)) !== '') return '<span class="' . $clase . '"><img src="' . $e($l) . '" alt="Logo de ' . $e($nombre) . '"></span>';
+    $ini = mb_strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/', trim($nombre)) ?: [], 0, 2))));
+    return '<span class="' . $clase . ' ini" aria-hidden="true">' . $e($ini) . '</span>';
+}
+
+function partidoPublico(array $p): array
+{
+    global $categorias, $tipos;
+    $club = $p['club_nombre'] ?? $p['club_texto'] ?? '';
+    return [
+        'id'         => (int) $p['id'],
+        'link'       => partidoLink($p),
+        'club'       => $club,
+        'club_slug'  => $p['club_slug'] ?? null,
+        'club_logo'  => logoClub($p['club_logo'] ?? null),
+        'cancha'     => $p['cancha'] ?: null,
+        'verificado' => (bool) $p['verificado'],
+        'fecha'      => $p['fecha_juego'],
+        'fecha_txt'  => fechaLarga($p['fecha_juego']),
+        'dia'        => diaRelativo($p['fecha_juego']),
+        'hora'       => $p['hora'],
+        'fin'        => horaFin($p['fecha_juego'], $p['hora']),
+        'formato'    => $p['formato'] ?? 'partido',
+        'formato_txt'=> FORMATOS[$p['formato'] ?? 'partido'] ?? 'Partido',
+        'faltan'     => (int) $p['faltan'],
+        'faltan_tipo'=> $p['faltan_tipo'] ?? 'jugador',
+        'faltan_txt' => faltanTxt((int) $p['faltan'], $p['faltan_tipo'] ?? 'jugador'),
+        'faltan_cuantos' => faltanCuantos((int) $p['faltan'], $p['faltan_tipo'] ?? 'jugador'),
+        'categoria'  => $p['categoria'],
+        'categoria_txt' => $categorias[$p['categoria']] ?? $p['categoria'],
+        'tipo'       => $p['tipo'],
+        'tipo_txt'   => $tipos[$p['tipo']] ?? $p['tipo'],
+        'estado'     => $p['estado'],
+        'sumados'    => (int) $p['sumados'],
+        'organizador'=> $p['verificado'] ? $club : explode(' ', trim($p['organizador']))[0],
+        'ciudad'     => $p['ciudad_slug'] ?? null,
+    ];
+}
+
+/** Partidos abiertos de una ciudad (y opcionalmente de un club) para una fecha */
+function partidosAbiertos(PDO $pdo, int $ciudadId, ?string $fecha = null, ?int $clubId = null, int $limite = 100): array
+{
+    $sql = PARTIDO_SELECT . " WHERE p.ciudad_id = :c AND p.estado = 'abierto' AND p.expira_en >= :ahora
+             AND (p.fecha_juego > :hoy OR p.hora > :hora)";
+    $par = [':c' => $ciudadId, ':ahora' => date('Y-m-d H:i:s'), ':hoy' => date('Y-m-d'), ':hora' => date('H:i')];
+    if ($fecha !== null) { $sql .= " AND p.fecha_juego = :f"; $par[':f'] = $fecha; }
+    if ($clubId !== null) { $sql .= " AND p.club_id = :cl"; $par[':cl'] = $clubId; }
+    $sql .= " ORDER BY p.fecha_juego, p.hora, p.id LIMIT " . max(1, min(200, $limite));
+    $q = $pdo->prepare($sql);
+    $q->execute($par);
+    return array_map('partidoPublico', $q->fetchAll());
+}
+
+/** Clubes activos de una ciudad */
+function clubesDeCiudad(PDO $pdo, int $ciudadId): array
+{
+    $q = $pdo->prepare("SELECT id, slug, nombre, direccion FROM clubes WHERE ciudad_id = :c AND activo = 1 ORDER BY orden, nombre");
+    $q->execute([':c' => $ciudadId]);
+    return $q->fetchAll();
+}
+
+function clubPorSlug(PDO $pdo, string $slug): ?array
+{
+    $q = $pdo->prepare("SELECT cl.*, ci.slug AS ciudad_slug, ci.nombre AS ciudad_nombre, COALESCE(ci.demo, 0) AS ciudad_demo
+                        FROM clubes cl JOIN ciudades ci ON ci.id = cl.ciudad_id
+                        WHERE cl.slug = :s AND cl.activo = 1 AND ci.activa = 1");
+    $q->execute([':s' => $slug]);
+    return $q->fetch() ?: null;
+}
+
+/** Club activo por id */
+function clubPorId(PDO $pdo, int $id): ?array
+{
+    $q = $pdo->prepare("SELECT * FROM clubes WHERE id = :id AND activo = 1");
+    $q->execute([':id' => $id]);
+    return $q->fetch() ?: null;
+}
+
+/**
+ * Quién gestiona partidos en este navegador: el administrador (admin.php) o un club logueado (clubes.php).
+ * Solo abre la sesión si el navegador ya trae la cookie, así los jugadores no reciben ninguna.
+ */
+function sesionGestion(): array
+{
+    static $leida = null;
+    // Si la página ya abrió su propia sesión (admin.php, clubes.php) se lee en vivo; si no, se lee una sola vez
+    $leer = fn() => ['admin' => !empty($_SESSION['admin']), 'club_id' => (int) ($_SESSION['club_id'] ?? 0),
+                     'acceso_id' => (int) ($_SESSION['acceso_id'] ?? 0), 'pv' => (string) ($_SESSION['pv'] ?? ''),
+                     'csrf' => (string) ($_SESSION['csrf'] ?? '')];
+    if (session_status() === PHP_SESSION_ACTIVE) return $leer();
+    if ($leida !== null) return $leida;
+    if (isset($_COOKIE[session_name()]) && !headers_sent()) {
+        session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
+        session_start(['read_and_close' => true]);
+    }
+    return $leida = $leer();
+}
+
+/** Huella de la contraseña de un acceso: si se cambia la contraseña, las sesiones abiertas con la anterior se cierran */
+function huellaAcceso(string $passHash): string { return substr(hash('sha256', 'pv:' . $passHash), 0, 20); }
+
+/**
+ * El acceso de club con el que entró este navegador, ya validado: acceso activo, del mismo club, club y ciudad
+ * activos y misma contraseña que cuando entró. Devuelve el acceso + datos del club, o null.
+ */
+function accesoSesion(PDO $pdo): ?array
+{
+    static $cache = [];
+    $s = sesionGestion();
+    if ($s['acceso_id'] <= 0 || $s['club_id'] <= 0 || $s['pv'] === '') return null;
+    $k = $s['acceso_id'] . ':' . $s['club_id'] . ':' . $s['pv'];
+    if (array_key_exists($k, $cache)) return $cache[$k];
+    $q = $pdo->prepare("SELECT cl.*, a.id AS acceso_id, a.usuario, a.responsable, a.pass_hash AS acceso_hash,
+                               ci.slug AS ciudad_slug, ci.nombre AS ciudad_nombre, COALESCE(ci.demo, 0) AS ciudad_demo
+                        FROM club_accesos a JOIN clubes cl ON cl.id = a.club_id JOIN ciudades ci ON ci.id = cl.ciudad_id
+                        WHERE a.id = :a AND a.club_id = :c AND a.activo = 1 AND cl.activo = 1 AND ci.activa = 1");
+    $q->execute([':a' => $s['acceso_id'], ':c' => $s['club_id']]);
+    $r = $q->fetch() ?: null;
+    if ($r && !hash_equals(huellaAcceso((string) $r['acceso_hash']), $s['pv'])) $r = null;
+    if ($r) unset($r['acceso_hash'], $r['pass_hash']);
+    return $cache[$k] = $r;
+}
+
+/** Id del club logueado (0 si no hay un acceso válido) */
+function clubSesionId(): int { $a = accesoSesion(getDB()); return $a ? (int) $a['id'] : 0; }
+
+// ---- Contraseñas de los accesos, cifradas para que el administrador las pueda volver a ver
+/** Llave AES de 32 bytes en data/accesos.key (la carpeta data no se sirve por HTTP). Se crea sola. */
+function llaveAccesos(): ?string
+{
+    static $llave = null;
+    if ($llave !== null) return $llave ?: null;
+    $f = __DIR__ . '/data/accesos.key';
+    if (is_file($f) && strlen($b = (string) file_get_contents($f)) === 32) return $llave = $b;
+    if (!function_exists('random_bytes') || !is_dir(__DIR__ . '/data')) { $llave = ''; return null; }
+    $b = random_bytes(32);
+    if (@file_put_contents($f, $b, LOCK_EX) !== 32) { $llave = ''; return null; }
+    @chmod($f, 0600);
+    return $llave = $b;
+}
+function cifrarClave(string $pass): ?string
+{
+    $k = llaveAccesos();
+    if ($k === null || !function_exists('openssl_encrypt')) return null;
+    $iv = random_bytes(12); $tag = '';
+    $ct = openssl_encrypt($pass, 'aes-256-gcm', $k, OPENSSL_RAW_DATA, $iv, $tag);
+    return $ct === false ? null : base64_encode($iv . $tag . $ct);
+}
+function descifrarClave(?string $cifrada): ?string
+{
+    $k = llaveAccesos();
+    if ($cifrada === null || $cifrada === '' || $k === null || !function_exists('openssl_decrypt')) return null;
+    $b = base64_decode($cifrada, true);
+    if ($b === false || strlen($b) < 29) return null;
+    $r = openssl_decrypt(substr($b, 28), 'aes-256-gcm', $k, OPENSSL_RAW_DATA, substr($b, 0, 12), substr($b, 12, 16));
+    return $r === false ? null : $r;
+}
+function csrfOk(array $body): bool { $c = sesionGestion()['csrf']; return $c !== '' && hash_equals($c, (string) ($body['csrf'] ?? '')); }
+/**
+ * Barra de pestañas estilo app (tablero, partido, club y clubes).
+ * $tablero: link al tablero de la ciudad ('' dentro del propio tablero); $activa: pestaña marcada.
+ * Fuera del tablero, cada pestaña abre el tablero en esa sección (#inicio, #ptds, #jugar, #jugadores, #ayuda).
+ */
+function tabbarHtml(string $tablero = '', string $activa = ''): string
+{
+    $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+    $ico = [
+        'inicio'    => '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" stroke-linejoin="round"/>',
+        'ptds'      => '<path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z" stroke-linejoin="round"/>',
+        'jugadores' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14c2.8 0 4.6 1.8 5 5"/>',
+        'ayuda'     => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8M12 17.2h.01" stroke-linecap="round"/>',
+    ];
+    $tab = fn(string $k, string $t) => '<a href="' . $e($tablero . '#' . $k) . '" data-tab="' . $k . '"' . ($activa === $k ? ' class="on" aria-current="page"' : '') . '>'
+        . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' . $ico[$k] . '</svg>' . $t . '</a>';
+    return '<nav class="tabbar" id="tabbar" aria-label="Secciones">' . $tab('inicio', 'Inicio') . $tab('ptds', 'Partidos')
+        . '<a href="' . $e($tablero . '#jugar') . '" data-tab="jugar" class="tab-cta" aria-label="Quiero jugar"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Quiero jugar</span></a>'
+        . $tab('jugadores', 'Jugadores') . $tab('ayuda', 'Ayuda') . '</nav>';
+}
+/**
+ * Indicador de rol para el encabezado (para saber rápido cómo estás navegando):
+ * "Acceso Club" si no hay sesión, el nombre del club si entraste como club, "Admin" si sos el administrador.
+ */
+function rolHtml(PDO $pdo): string
+{
+    $s = sesionGestion(); $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); $h = '';
+    if ($s['admin']) $h .= '<a class="rol rol-admin" href="admin.php" title="Estás como administrador. Ir al panel"><i></i><span>Admin</span></a>';
+    if ($c = accesoSesion($pdo)) $h .= '<a class="rol rol-club" href="clubes.php" title="' . $e('Estás como club: ' . $c['nombre'] . ' (' . $c['responsable'] . '). Ir al panel del club') . '"><i></i><span>' . $e($c['nombre']) . '</span></a>';
+    return $h !== '' ? $h : '<a class="rol" href="clubes.php" title="Para clubes: entrá para publicar partidos"><span>Acceso Club</span></a>';
+}
+
+/**
+ * ¿Esta sesión es la del armador? Solo el club que publicó el partido, con su sesión abierta, ve a los que se
+ * sumaron y les escribe. Ni el administrador ni el celular desde el que se publicó (si el club salió) lo ven.
+ */
+function gestionaPartido(array $p): bool { $c = clubSesionId(); return $c > 0 && $c === (int) $p['club_id']; }
+function hashToken(string $t): string { return hash('sha256', IP_SALT . 'tok:' . $t); }
+
+/** Bloqueados desde el panel (por celular, conexión o dispositivo) */
+function estaBloqueado(PDO $pdo, string $cel, string $ipHash, bool $esLocal, array $dispHashes): bool
+{
+    $sql = "SELECT COUNT(*) FROM bloqueos WHERE (tipo = 'cel' AND valor = ?) OR (tipo = 'ip' AND valor = ?)";
+    $par = [$cel, $esLocal ? '-' : $ipHash];
+    if ($dispHashes) {
+        $sql .= " OR (tipo = 'disp' AND valor IN (" . implode(',', array_fill(0, count($dispHashes), '?')) . "))";
+        array_push($par, ...$dispHashes);
+    }
+    $q = $pdo->prepare($sql);
+    $q->execute($par);
+    return (int) $q->fetchColumn() > 0;
+}
+
+function conexion(): array
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    return [hash('sha256', IP_SALT . $ip), in_array($ip, ['127.0.0.1', '::1'], true)];
+}
+
+/** Borra los partidos que ya terminaron (las postulaciones se van con ellos) */
+function limpiarPartidosVencidos(PDO $pdo): void
+{
+    $ahora = date('Y-m-d H:i:s');
+    $pdo->prepare("DELETE FROM postulaciones WHERE partido_id IN (SELECT id FROM partidos WHERE expira_en < :a)")->execute([':a' => $ahora]);
+    $pdo->prepare("DELETE FROM partidos WHERE expira_en < :a")->execute([':a' => $ahora]);
+}
+
+function nombreValido(string $n): bool { return mb_strlen($n) >= 3 && str_contains($n, ' '); }
+
+// ============================================================
+//  GET api.php?partidos=1&ciudad=..&dia=hoy|manana[&club=slug]
+// ============================================================
+function partidosListar(): never
+{
+    $pdo = getDB();
+    $ciudad = resolverCiudad($pdo, (string) ($_GET['ciudad'] ?? ''));
+    if (!$ciudad) json_err('Elegí una ciudad.');
+    $dia = (string) ($_GET['dia'] ?? 'hoy');
+    $fecha = $dia === 'manana' ? date('Y-m-d', strtotime('+1 day')) : date('Y-m-d');
+    $clubes = clubesDeCiudad($pdo, (int) $ciudad['id']);
+    $clubId = null;
+    if (($s = (string) ($_GET['club'] ?? '')) !== '') {
+        foreach ($clubes as $c) if ($c['slug'] === $s) $clubId = (int) $c['id'];
+        if ($clubId === null) json_ok(['partidos' => [], 'clubes' => []]);
+    }
+    $todos = partidosAbiertos($pdo, (int) $ciudad['id'], $fecha);
+    $porClub = array_count_values(array_filter(array_column($todos, 'club_slug')));
+    json_ok([
+        'partidos' => $clubId === null ? $todos : array_values(array_filter($todos, fn($p) => $p['club_slug'] === $s)),
+        'clubes'   => array_map(fn($c) => ['slug' => $c['slug'], 'nombre' => $c['nombre'], 'partidos' => $porClub[$c['slug']] ?? 0], $clubes),
+    ]);
+}
+
+// ============================================================
+//  POST action=partido_create — Armar un partido
+// ============================================================
+function partidoCrear(array $body): never
+{
+    global $categorias, $tipos, $franjas;
+    if (!empty($body['website'])) json_err('Spam detectado.', 422);
+    $pdo = getDB();
+
+    // ---- Solo clubes logueados (clubes.php), con un acceso válido. El administrador no publica partidos.
+    $club = accesoSesion($pdo);
+    if (!$club) json_err('Los partidos los publican los clubes. Entrá con el usuario de tu club en "Me falta gente".', 403);
+    if (!csrfOk($body)) json_err('Tu sesión venció. Volvé a entrar.', 403);
+    $clubId = (int) $club['id'];
+    $ciudadId = (int) $club['ciudad_id'];
+    $clubTexto = null; $verificado = true;
+    $cancha = sanitizeText((string) ($body['cancha'] ?? ''), 30);
+
+    // ---- Día y hora
+    $dia = (string) ($body['dia'] ?? '');
+    if (!in_array($dia, ['hoy', 'manana'], true)) json_err('Elegí si es hoy o mañana.');
+    if ($dia === 'manana' && !PERMITIR_MANANA) json_err('Por ahora solo se puede publicar para hoy.');
+    $hora = (string) ($body['hora'] ?? '');
+    if (!in_array($hora, $franjas, true)) json_err('Elegí la hora del partido.');
+    $fecha = $dia === 'manana' ? date('Y-m-d', strtotime('+1 day')) : date('Y-m-d');
+    if ($dia === 'hoy' && $hora <= date('H:i')) json_err('Esa hora ya pasó. Elegí otra.');
+
+    // ---- El partido
+    $formato = (string) ($body['formato'] ?? 'partido');
+    if (!isset(FORMATOS[$formato])) json_err('Elegí si es un partido o un americanito.');
+    $faltanTipo = (string) ($body['faltan_tipo'] ?? 'jugador');
+    if (!isset(FALTAN_MAX[$formato][$faltanTipo])) json_err('Elegí si te faltan jugadores o parejas.');
+    $faltan = (int) ($body['faltan'] ?? 0);
+    $max = FALTAN_MAX[$formato][$faltanTipo];
+    if ($faltan < 1 || $faltan > $max) json_err('En un ' . strtolower(FORMATOS[$formato]) . ' pueden faltar de 1 a ' . faltanCuantos($max, $faltanTipo) . '.');
+    $categoria = (string) ($body['categoria'] ?? '');
+    if (!array_key_exists($categoria, $categorias)) json_err('Elegí el nivel del partido.');
+    $tipo = (string) ($body['tipo'] ?? '');
+    if (!array_key_exists($tipo, $tipos)) json_err('Elegí Caballeros, Damas o Mixto.');
+
+    // ---- Quién lo arma
+    $organizador = sanitizeText((string) ($body['organizador'] ?? ''), 60);
+    if ($organizador === '') $organizador = $club['responsable'] !== 'Principal' ? (string) $club['responsable'] : (string) $club['nombre'];
+    $wa = celularAR((string) ($body['whatsapp'] ?? ''));
+    if ($wa === null) json_err('Tu teléfono no corresponde a un celular de Argentina. Escribí el código de área y el número, sin 0 ni 15. Ej: 351 123 4567.');
+
+    // ---- Límites anti-spam y bloqueos
+    [$ipHash, $esLocal] = conexion();
+    if (estaBloqueado($pdo, $wa, $ipHash, $esLocal, dispositivoHashes($body))) {
+        json_err('No pudimos publicar tu partido. Si creés que es un error, escribile al administrador.', 403);
+    }
+    $q = $pdo->prepare("SELECT COUNT(*) FROM partidos WHERE club_id = :c AND fecha_juego = :f");
+    $q->execute([':c' => $clubId, ':f' => $fecha]);
+    if ((int) $q->fetchColumn() >= PARTIDOS_LIMITE_DIA_CLUB) json_err('El club llegó al límite de ' . PARTIDOS_LIMITE_DIA_CLUB . ' partidos para ese día.', 429);
+
+    // ---- Guardar
+    $token = bin2hex(random_bytes(16));
+    $pdo->prepare("INSERT INTO partidos (ciudad_id, club_id, club_texto, cancha, verificado, fecha_juego, hora, formato, faltan_tipo, faltan, categoria, tipo,
+                       organizador, whatsapp, pin_hash, token_hash, ip_hash, creado_en, expira_en, acceso_id)
+                   VALUES (:ci, :cl, :ct, :ca, :v, :f, :h, :fo, :ft, :fa, :cat, :t, :o, :w, :p, :tk, :ip, :cr, :ex, :ac)")
+        ->execute([
+            ':ci' => $ciudadId, ':cl' => $clubId, ':ct' => $clubTexto, ':ca' => $cancha !== '' ? $cancha : null, ':v' => $verificado ? 1 : 0,
+            ':f' => $fecha, ':h' => $hora, ':fo' => $formato, ':ft' => $faltanTipo, ':fa' => $faltan, ':cat' => $categoria, ':t' => $tipo,
+            ':o' => $organizador, ':w' => $wa, ':p' => password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT), ':tk' => hashToken($token),
+            ':ip' => $ipHash, ':cr' => date('Y-m-d H:i:s'),
+            ':ex' => (new DateTimeImmutable("$fecha $hora:00"))->modify('+' . DURACION_PARTIDO_MIN . ' minutes')->format('Y-m-d H:i:s'),
+            ':ac' => (int) $club['acceso_id'],
+        ]);
+    $p = buscarPartido($pdo, (int) $pdo->lastInsertId());
+    $pub = partidoPublico($p);
+    json_ok(['partido' => $pub, 'url' => urlBase() . $pub['link']]);
+}
+
+// ============================================================
+//  POST action=partido_join — Me sumo
+// ============================================================
+function partidoSumarme(array $body): never
+{
+    global $categorias, $lados, $franjas;
+    if (!empty($body['website'])) json_err('Spam detectado.', 422);
+    $pdo = getDB();
+    $p = buscarPartido($pdo, (int) ($body['id'] ?? 0));
+    if (!$p) json_err('Este partido ya no está disponible.', 404);
+    if ($p['estado'] !== 'abierto') json_err('Este partido ya está completo.', 409);
+    if (new DateTimeImmutable() >= new DateTimeImmutable("{$p['fecha_juego']} {$p['hora']}:00")) json_err('Este partido ya empezó.', 409);
+
+    $nombre = sanitizeText((string) ($body['nombre'] ?? ''), 60);
+    if (!nombreValido($nombre)) json_err('Escribí tu nombre y apellido.');
+    $categoria = (string) ($body['categoria'] ?? '');
+    if (!array_key_exists($categoria, $categorias)) json_err('Elegí tu categoría.');
+    $lado = (string) ($body['lado'] ?? '');
+    if (!array_key_exists($lado, $lados)) json_err('Elegí tu lado.');
+    $wa = celularAR((string) ($body['whatsapp'] ?? ''));
+    if ($wa === null) json_err('Tu teléfono no corresponde a un celular de Argentina. Escribí el código de área y el número, sin 0 ni 15. Ej: 351 123 4567.');
+    if ($wa === $p['whatsapp']) json_err('Este partido lo armaste vos.');
+    $hora = (string) ($body['hora'] ?? '');
+    $hora = ($hora === '' || $hora === $p['hora']) ? null : $hora;
+    if ($hora !== null && !in_array($hora, $franjas, true)) json_err('Elegí otra hora de la lista.');
+
+    // Ciudad demo: se simula que te sumaste, sin guardar tu nombre ni tu WhatsApp
+    if ((int) ($p['ciudad_demo'] ?? 0) === 1) json_ok(['token' => bin2hex(random_bytes(16)), 'hora' => $hora, 'demo' => true]);
+
+    [$ipHash, $esLocal] = conexion();
+    if (estaBloqueado($pdo, $wa, $ipHash, $esLocal, dispositivoHashes($body))) {
+        json_err('No pudimos sumarte. Si creés que es un error, escribile al administrador.', 403);
+    }
+    $ya = $pdo->prepare("SELECT id FROM postulaciones WHERE partido_id = :p AND whatsapp = :w");
+    $ya->execute([':p' => $p['id'], ':w' => $wa]);
+    $existe = $ya->fetchColumn();
+    if (!$existe) {
+        if ((int) $p['sumados'] >= POSTULACIONES_MAX) json_err('Ya se sumaron muchos jugadores a este partido.', 409);
+        if (!$esLocal) {
+            $q = $pdo->prepare("SELECT COUNT(*) FROM postulaciones WHERE ip_hash = :i AND creado_en > :desde");
+            $q->execute([':i' => $ipHash, ':desde' => date('Y-m-d H:i:s', strtotime('-1 day'))]);
+            if ((int) $q->fetchColumn() >= POSTULACIONES_LIMITE_IP) json_err('Te sumaste a muchos partidos hoy. Probá mañana.', 429);
+        }
+    }
+
+    $token = bin2hex(random_bytes(16));
+    if ($existe) {
+        // Ya se había sumado (quizás desde otro celular): se actualizan sus datos
+        $pdo->prepare("UPDATE postulaciones SET nombre = :n, categoria = :c, lado = :l, hora_propuesta = :h, token_hash = :t WHERE id = :id")
+            ->execute([':n' => $nombre, ':c' => $categoria, ':l' => $lado, ':h' => $hora, ':t' => hashToken($token), ':id' => $existe]);
+    } else {
+        $pdo->prepare("INSERT INTO postulaciones (partido_id, nombre, categoria, lado, whatsapp, hora_propuesta, token_hash, ip_hash, creado_en)
+                       VALUES (:p, :n, :c, :l, :w, :h, :t, :i, :cr)")
+            ->execute([':p' => $p['id'], ':n' => $nombre, ':c' => $categoria, ':l' => $lado, ':w' => $wa, ':h' => $hora,
+                       ':t' => hashToken($token), ':i' => $ipHash, ':cr' => date('Y-m-d H:i:s')]);
+    }
+    json_ok(['token' => $token, 'hora' => $hora]);
+}
+
+// ============================================================
+//  Ciudades demo: clubes copiados y partidos de ejemplo
+//  Los partidos demo usan WhatsApp 549000000xxxx (igual que los avisos de ejemplo).
+// ============================================================
+/**
+ * Copia los clubes de una ciudad a otra (pensado para llenar una ciudad demo).
+ * Copia nombre, dirección, orden y logo (como archivo nuevo: borrar la copia no toca el logo original).
+ * No copia usuario ni contraseña. Saltea los que ya existen con el mismo nombre. Devuelve cuántos copió.
+ */
+function copiarClubes(PDO $pdo, int $origen, int $destino): int
+{
+    $q = $pdo->prepare("SELECT nombre, direccion, orden, logo, slug FROM clubes WHERE ciudad_id = :c ORDER BY orden, nombre");
+    $q->execute([':c' => $origen]);
+    $ya = $pdo->prepare("SELECT 1 FROM clubes WHERE ciudad_id = :c AND nombre = :n");
+    $libre = $pdo->prepare("SELECT 1 FROM clubes WHERE slug = :s");
+    $ins = $pdo->prepare("INSERT INTO clubes (ciudad_id, slug, nombre, direccion, orden, logo) VALUES (:c, :s, :n, :d, :o, :l)");
+    $n = 0;
+    foreach ($q->fetchAll() as $k) {
+        $ya->execute([':c' => $destino, ':n' => $k['nombre']]);
+        if ($ya->fetchColumn()) continue;
+        $slug = $k['slug'] . '-demo';
+        for ($i = 2; ; $i++) { $libre->execute([':s' => $slug]); if (!$libre->fetchColumn()) break; $slug = $k['slug'] . '-demo-' . $i; }
+        $logo = null;
+        if (logoClub($k['logo']) !== null) {
+            $ext = pathinfo((string) $k['logo'], PATHINFO_EXTENSION);
+            $nuevo = 'uploads/club-' . bin2hex(random_bytes(8)) . '.' . $ext;
+            if (@copy(__DIR__ . '/' . $k['logo'], __DIR__ . '/' . $nuevo)) $logo = $nuevo;
+        }
+        $ins->execute([':c' => $destino, ':s' => $slug, ':n' => $k['nombre'], ':d' => $k['direccion'], ':o' => (int) $k['orden'], ':l' => $logo]);
+        $n++;
+    }
+    return $n;
+}
+
+/** Borra los partidos de ejemplo de una ciudad (y quiénes se sumaron). Devuelve cuántos borró. */
+function vaciarPartidosDemo(PDO $pdo, int $ciudadId): int
+{
+    $pdo->prepare("DELETE FROM postulaciones WHERE partido_id IN (SELECT id FROM partidos WHERE ciudad_id = :c AND whatsapp LIKE '549000000%')")->execute([':c' => $ciudadId]);
+    $q = $pdo->prepare("DELETE FROM partidos WHERE ciudad_id = :c AND whatsapp LIKE '549000000%'");
+    $q->execute([':c' => $ciudadId]);
+    return $q->rowCount();
+}
+
+/**
+ * Llena cada club activo de una ciudad demo con partidos de ejemplo para hoy y mañana,
+ * con algunos jugadores inventados ya sumados. Reemplaza los partidos de ejemplo anteriores.
+ * Devuelve ['hoy' => n, 'manana' => n, 'clubes' => n].
+ */
+function rellenarPartidosDemo(PDO $pdo, int $ciudadId, array $franjas): array
+{
+    global $categorias, $tipos, $lados;
+    vaciarPartidosDemo($pdo, $ciudadId);
+    $q = $pdo->prepare("SELECT id, nombre FROM clubes WHERE ciudad_id = :c AND activo = 1");
+    $q->execute([':c' => $ciudadId]);
+    $clubes = $q->fetchAll();
+    $pick  = fn(array $a) => $a[random_int(0, count($a) - 1)];
+    $atienden = [null, null, 'Martín', 'Caro', 'Lucas', 'Vale', 'Nico', 'Sofi'];
+    $nombres  = ['Diego Pereyra', 'Nico Álvarez', 'Pablo Ríos', 'Rodrigo Paz', 'Gonzalo Vera', 'Bruno Silva', 'Matías Suárez',
+                 'Lucía Fernández', 'Sofía Ruiz', 'Ana López', 'Julieta Herrera', 'Camila Núñez', 'Paula Domínguez', 'Belén Castro'];
+    $cats = array_keys($categorias); $tps = array_keys($tipos); $lds = array_keys($lados);
+    $limite = date('H:i', strtotime('+30 minutes'));
+    $dias = ['hoy' => [date('Y-m-d'), array_values(array_filter($franjas, fn($f) => $f > $limite))],
+             'manana' => [date('Y-m-d', strtotime('+1 day')), $franjas]];
+    if (!PERMITIR_MANANA) unset($dias['manana']);
+    $insP = $pdo->prepare("INSERT INTO partidos (ciudad_id, club_id, cancha, verificado, fecha_juego, hora, faltan, categoria, tipo, estado,
+                               organizador, whatsapp, pin_hash, token_hash, ip_hash, creado_en, expira_en)
+                           VALUES (:ci, :cl, :ca, 1, :f, :h, :fa, :cat, :t, :e, :o, :w, :p, :tk, 'demo', :cr, :ex)");
+    $insS = $pdo->prepare("INSERT INTO postulaciones (partido_id, nombre, categoria, lado, whatsapp, hora_propuesta, token_hash, ip_hash, creado_en)
+                           VALUES (:p, :n, :c, :l, :w, :h, :t, 'demo', :cr)");
+    $hash = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
+    $num  = random_int(1, 5000); $creados = ['hoy' => 0, 'manana' => 0, 'clubes' => count($clubes)];
+    $pdo->beginTransaction();
+    foreach ($clubes as $k) {
+        foreach ($dias as $dia => [$fecha, $horas]) {
+            // Más partidos a la tarde/noche, como en la vida real
+            $tarde = array_values(array_filter($horas, fn($h) => $h >= '17:00')) ?: $horas;
+            if (!$horas) continue;
+            $cant = min(count($horas), $dia === 'hoy' ? random_int(1, 2) : random_int(2, 3));
+            $usadas = [];
+            for ($i = 0; $i < $cant; $i++) {
+                $lista = random_int(0, 9) < 7 ? $tarde : $horas;
+                $h = $pick($lista); $vueltas = 0;
+                while (in_array($h, $usadas, true) && $vueltas++ < 20) $h = $pick($horas);
+                if (in_array($h, $usadas, true)) continue;
+                $usadas[] = $h;
+                $org = $pick($atienden);
+                $insP->execute([
+                    ':ci' => $ciudadId, ':cl' => $k['id'], ':ca' => random_int(0, 3) ? 'Cancha ' . random_int(1, 4) : null,
+                    ':f' => $fecha, ':h' => $h, ':fa' => random_int(0, 9) < 6 ? 1 : 2, ':cat' => $pick($cats), ':t' => $pick($tps),
+                    ':e' => random_int(1, 7) === 1 ? 'completo' : 'abierto', ':o' => $org ?? $k['nombre'],
+                    ':w' => sprintf('549000000%04d', $num++ % 10000), ':p' => $hash, ':tk' => hashToken(bin2hex(random_bytes(16))),
+                    ':cr' => date('Y-m-d H:i:s'),
+                    ':ex' => (new DateTimeImmutable("$fecha $h:00"))->modify('+' . DURACION_PARTIDO_MIN . ' minutes')->format('Y-m-d H:i:s'),
+                ]);
+                $pid = (int) $pdo->lastInsertId();
+                $ya = [];
+                for ($s = random_int(0, 3); $s > 0; $s--) {
+                    do { $nom = $pick($nombres); } while (in_array($nom, $ya, true));
+                    $ya[] = $nom;
+                    $insS->execute([':p' => $pid, ':n' => $nom, ':c' => $pick($cats), ':l' => $pick($lds),
+                                    ':w' => sprintf('549000000%04d', $num++ % 10000), ':h' => random_int(1, 5) === 1 ? $pick($horas) : null,
+                                    ':t' => hashToken(bin2hex(random_bytes(16))), ':cr' => date('Y-m-d H:i:s')]);
+                }
+                $creados[$dia]++;
+            }
+        }
+    }
+    $pdo->commit();
+    return $creados;
+}
+
+// ============================================================
+//  POST action=partido_unjoin — Bajarme
+// ============================================================
+function partidoBajarme(array $body): never
+{
+    $pdo = getDB();
+    $t = preg_replace('/[^a-f0-9]/', '', (string) ($body['token'] ?? ''));
+    $q = $pdo->prepare("DELETE FROM postulaciones WHERE partido_id = :p AND token_hash = :t");
+    $q->execute([':p' => (int) ($body['id'] ?? 0), ':t' => hashToken($t)]);
+    json_ok(['bajado' => $q->rowCount() > 0]);
+}
+
+/** Solo el club que publicó el partido, con su sesión abierta (ver gestionaPartido) */
+function autorizarPartido(PDO $pdo, array $body): array
+{
+    $id = (int) ($body['id'] ?? 0);
+    $q = $pdo->prepare("SELECT * FROM partidos WHERE id = :id AND expira_en >= :a");
+    $q->execute([':id' => $id, ':a' => date('Y-m-d H:i:s')]);
+    $p = $q->fetch();
+    if (!$p) json_err('Este partido ya no está disponible.', 404);
+    if (gestionaPartido($p) && csrfOk($body)) return [$p, null];
+    json_err('Esto lo ve solo el club que publicó el partido. Entrá con el usuario del club.', 403);
+}
+
+// ============================================================
+//  POST action=partido_panel — Quiénes se sumaron (solo el organizador)
+// ============================================================
+function partidoPanel(array $body): never
+{
+    global $lados, $categorias;
+    $pdo = getDB();
+    [$p, $nuevo] = autorizarPartido($pdo, $body);
+    $pub = partidoPublico(buscarPartido($pdo, (int) $p['id']));
+
+    $q = $pdo->prepare("SELECT id, nombre, categoria, lado, whatsapp, hora_propuesta, creado_en FROM postulaciones WHERE partido_id = :p ORDER BY creado_en");
+    $q->execute([':p' => $p['id']]);
+    $sumados = array_map(fn($s) => [
+        'id' => (int) $s['id'], 'nombre' => $s['nombre'], 'categoria' => $categorias[$s['categoria']] ?? $s['categoria'],
+        'lado' => $lados[$s['lado']] ?? $s['lado'], 'whatsapp' => $s['whatsapp'], 'hora' => $s['hora_propuesta'],
+    ], $q->fetchAll());
+
+    // Jugadores del tablero libres a esa hora en la ciudad (los de su nivel primero). Sin WhatsApp:
+    // se contactan con el flujo común de "Contactar", que queda registrado y con límite.
+    $q = $pdo->prepare("SELECT id, nombre1, categoria1, lado1, franja, COALESCE(franja_hasta, franja) AS hasta, emergencia
+                        FROM disponibilidades
+                        WHERE ciudad_id = :c AND fecha_juego = :f AND franja <= :h AND COALESCE(franja_hasta, franja) >= :h
+                          AND expira_en >= :a AND modalidad = 'solo'
+                          AND whatsapp <> :w AND whatsapp NOT IN (SELECT whatsapp FROM postulaciones WHERE partido_id = :p)
+                        ORDER BY (categoria1 = :cat) DESC, emergencia DESC, creado_en LIMIT 5");
+    $q->execute([':c' => $p['ciudad_id'], ':f' => $p['fecha_juego'], ':h' => $p['hora'], ':a' => date('Y-m-d H:i:s'), ':p' => $p['id'], ':w' => $p['whatsapp'], ':cat' => $p['categoria']]);
+    $sugeridos = array_map(fn($d) => [
+        'id' => (int) $d['id'], 'nombre' => $d['nombre1'], 'categoria' => $categorias[$d['categoria1']] ?? $d['categoria1'],
+        'lado' => $lados[$d['lado1']] ?? $d['lado1'], 'desde' => $d['franja'], 'hasta' => $d['hasta'], 'emergencia' => (bool) $d['emergencia'],
+    ], $q->fetchAll());
+
+    json_ok(['partido' => $pub, 'sumados' => $sumados, 'sugeridos' => $sugeridos,
+             'organizador' => $p['organizador'], 'whatsapp' => substr($p['whatsapp'], 3), 'token' => $nuevo]);
+}
+
+// ============================================================
+//  POST action=partido_estado — Completo / volver a abrir
+// ============================================================
+function partidoEstado(array $body): never
+{
+    $pdo = getDB();
+    [$p, $nuevo] = autorizarPartido($pdo, $body);
+    $estado = (string) ($body['estado'] ?? '');
+    if (!in_array($estado, ['abierto', 'completo'], true)) json_err('Estado inválido.');
+    $pdo->prepare("UPDATE partidos SET estado = :e WHERE id = :id")->execute([':e' => $estado, ':id' => $p['id']]);
+    json_ok(['estado' => $estado, 'token' => $nuevo]);
+}
+
+// ============================================================
+//  POST action=partido_delete — Dar de baja el partido
+// ============================================================
+function partidoBorrar(array $body): never
+{
+    $pdo = getDB();
+    [$p] = autorizarPartido($pdo, $body);
+    $pdo->prepare("DELETE FROM postulaciones WHERE partido_id = :id")->execute([':id' => $p['id']]);
+    $pdo->prepare("DELETE FROM partidos WHERE id = :id")->execute([':id' => $p['id']]);
+    json_ok(['borrado' => (int) $p['id']]);
+}
