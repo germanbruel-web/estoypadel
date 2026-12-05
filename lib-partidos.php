@@ -375,9 +375,10 @@ function tabbarHtml(string $tablero = '', string $activa = ''): string
         'ayuda'     => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8M12 17.2h.01" stroke-linecap="round"/>',
     ];
     $tab = fn(string $k, string $t) => '<a href="' . $e($tablero . '#' . $k) . '" data-tab="' . $k . '"' . ($activa === $k ? ' class="on" aria-current="page"' : '') . '>'
-        . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' . $ico[$k] . '</svg>' . $t . '</a>';
+        . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' . $ico[$k] . '</svg><span class="tab-t">' . $t . '</span></a>';
+    // En el celu: íconos solos (el texto queda para lectores de pantalla) y "Quiero jugar" como pelota de pádel verde lima
     return '<nav class="tabbar" id="tabbar" aria-label="Secciones">' . $tab('inicio', 'Inicio') . $tab('ptds', 'Partidos')
-        . '<a href="' . $e($tablero . '#jugar') . '" data-tab="jugar" class="tab-cta" aria-label="Quiero jugar"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Quiero jugar</span></a>'
+        . '<a href="' . $e($tablero . '#jugar') . '" data-tab="jugar" class="tab-cta" aria-label="Quiero jugar"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b>Quiero jugar</b></span></a>'
         . $tab('jugadores', 'Jugadores') . $tab('ayuda', 'Ayuda') . '</nav>';
 }
 /**

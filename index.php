@@ -355,8 +355,6 @@ button.wa{border:0;cursor:pointer;font-family:inherit}
 .demo-pasos b{display:block;color:var(--ink);font-size:16px;font-weight:600;line-height:1.3;margin-bottom:2px}
 .demo-msg{display:block;white-space:pre-line;margin-top:8px;padding:12px 14px;border-radius:4px 14px 14px 14px;background:#ffffff12;color:var(--ink);font-size:14px;line-height:1.45}
 .del{border:0;background:var(--fill);border-radius:14px;min-height:48px;padding:0 16px;font-size:15px;font-weight:500;color:#ff3b30}
-.empty{grid-column:1/-1;text-align:center;padding:56px 20px;border-radius:22px;background:var(--card);color:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
-.empty h3{color:var(--ink);font-size:22px;margin:0 0 6px;letter-spacing:-.02em}
 .sample{color:var(--soft);font-size:13px;margin:28px 0 0;text-align:center}
 
 /* Botón flotante en celular */
@@ -660,7 +658,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
    "(opcional)" conserva su gris. */
 .box .lab{color:var(--amarillo);font-size:16px}
 </style>
-<link rel="stylesheet" href="app.css?v=18"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=20"><?= fotoHeaderCss() ?>
 <!-- CSS fijo de Tailwind (reset + utilidades usadas) y spinner. Va último, como lo inyectaba el CDN. -->
 <link rel="stylesheet" href="tw.css?v=2">
 </head>
@@ -725,11 +723,12 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 </header>
 <main class="wrap" aria-live="polite">
   <section class="ptds" id="ptds" aria-labelledby="ptdsT">
-    <span class="ptds-tag"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9L3.2 15.8l1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/></svg>Publicados por los clubes</span>
-    <div class="ptds-h"><h2 class="jugs-t" id="ptdsT">Partidos que buscan jugador</h2><a href="clubes.php" title="Para clubes: publicá partidos a los que les falta gente">Me falta gente</a></div>
+    <span class="ptds-tag">Publicados por los clubes</span>
+    <div class="ptds-h"><h2 class="jugs-t" id="ptdsT">Partidos que buscan jugador</h2></div>
     <p class="ptds-sub">Los clubes de <?= $ciudad ?> publican acá los partidos y americanitos a los que les falta gente. Tocá uno y sumate.</p>
     <div class="chips" id="ptdClubs"></div>
     <div id="ptdList"></div>
+    <a class="ptds-club" href="clubes.php"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg></span><span class="pc-tx"><b>¿Sos un club y te falta gente?</b><small>Publicá el partido y se suman jugadores de <?= $ciudad ?></small></span><svg class="pc-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
   </section>
   <section id="jugadores" aria-labelledby="jugsT">
     <h2 class="jugs-t" id="jugsT">Jugadores disponibles</h2>
@@ -1229,7 +1228,7 @@ function card(d){
   const foto = typeof d.foto === 'string' && /^uploads\/fotos\/f-[a-f0-9]{32}\.(webp|jpg)$/.test(d.foto) ? d.foto : '';
   const ps = [{n: d.nombre1, c: d.categoria1, s: d.lado1, ig: !!d.tiene_ig, g: gs[0], foto}];
   if (d.modalidad === 'pareja' && d.nombre2) ps.push({n: d.nombre2, c: d.categoria2, s: d.lado2, g: gs[1]});
-  const t = d.modalidad === 'solo' ? 'Se suma 1 jugador' : 'Se suma una pareja';
+  const t = d.modalidad === 'solo' ? '1 jugador' : '1 pareja';   // corto: el chip no ocupa media tarjeta en el celu
   return `<article class="card${mine ? ' mine' : ''}">${mine ? '<span class="mio">Tu aviso</span>' : ''}
     <div class="tags"><span class="tag ${d.modalidad === 'solo' ? 'solo' : 'pareja'}">${t}</span><span class="tag tipo">${esc(TP[d.tipo] ?? 'Mixto')}</span><span class="tag estilo">${esc(ES[d.estilo] ?? 'Me adapto')}</span></div>
     <div class="head"><div>
@@ -1251,11 +1250,10 @@ function renderList(){
   const L = filtrados().sort((a, b) => a.franja.localeCompare(b.franja));
   $('count').textContent = `${L.length} ${L.length === 1 ? 'aviso' : 'avisos'}${st.h ? ' disponibles a las ' + st.h + ' hs' : ''}`;
   const conFiltros = !!(st.h || st.m || st.tp || st.lvl);
+  // Sin nadie: tarjetas "fantasma" (skeleton) en vez del bloque de texto. Con filtros queda solo el botón para quitarlos.
+  const sk = '<div class="sk-card" aria-hidden="true"><div class="sk-row"><i class="sk sk-pill"></i><i class="sk sk-pill"></i><i class="sk sk-pill sk-c"></i></div><i class="sk sk-t1"></i><i class="sk sk-t2"></i><div class="sk-p"><i class="sk sk-av"></i><div><i class="sk sk-l1"></i><i class="sk sk-l2"></i></div></div><i class="sk sk-btn"></i></div>';
   $('list').innerHTML = L.length ? L.map(card).join('')
-    : `<div class="empty"><span class="empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6"/><path d="M17 8v6M14 11h6"/></svg></span>
-        <h3>${conFiltros ? 'Nadie con estos filtros' : 'Todavía no hay jugadores'}</h3>
-        <p>${conFiltros ? 'Probá con otro horario o nivel, o publicate vos: el que arma partido te escribe por WhatsApp.' : 'Publicá que estás disponible y el que arma partido te escribe por WhatsApp.'}</p>
-        <div class="empty-acc">${conFiltros ? '<button type="button" class="empty-sec" data-empty="limpiar">Quitar filtros</button>' : ''}<button type="button" class="empty-go" data-empty="jugar">Quiero jugar</button></div></div>`;
+    : `<p class="sk-sr">${conFiltros ? 'Nadie con estos filtros.' : 'Todavía no hay jugadores disponibles.'}</p>${sk}${sk}${conFiltros ? '<button type="button" class="sk-limpiar" data-empty="limpiar">Quitar filtros</button>' : ''}`;
 }
 function renderDates(){
   $('dHoy').textContent = fCorta('hoy'); $('dMan').textContent = fCorta('manana');

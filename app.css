@@ -46,18 +46,25 @@ header .demo-aviso{background:#0e0e10cc;color:#fff;border-color:#ffffff24;box-sh
 .arr{background:var(--carbon3)}
 
 /* ---------- Secciones del día, más limpias ---------- */
-.ptds{--gOro:linear-gradient(135deg,#fff1b8 0%,#f0cf6a 26%,#c9962f 58%,#f3d98a 100%);
-  border:1.5px solid transparent;box-shadow:0 22px 60px -30px #e3b34170;
-  background:linear-gradient(180deg,#221b0f 0%,#17140f 55%,#131213 100%) padding-box,
-             linear-gradient(135deg,#fff1b8 0%,#e3b341 28%,#7d5a1c 52%,#f0cf6a 78%,#b8862b 100%) border-box}
-.ptds-tag{background:var(--gOro);color:#2b1d00;letter-spacing:.06em;box-shadow:inset 0 1px 0 #ffffff8c,0 4px 14px -4px #e3b34180}
-.ptds-h a{color:#f0cf6a;flex:none}
-.ptds-sub{color:#e6d9bc}
-.ptds .chip[aria-pressed=true]{background:var(--gOro);color:#2b1d00}
-.ptds-vacio{background:#e3b3411a;box-shadow:inset 0 0 0 1px #e3b34147;color:#f3ead4}
-.ptds-vacio i{color:#f0cf6a}
+/* "Partidos que buscan jugador": sección simple, igual que el resto del tablero (sin marco ni etiqueta dorados) */
+.ptds{background:none;box-shadow:none;border:0;border-radius:0;padding:0;margin-inline:0}
+.ptds-tag{background:none;box-shadow:none;padding:0;border-radius:0;color:#9a9aa0;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
+/* Acceso para clubes al pie de la sección: fila discreta tipo lista (se oculta si ya está el aviso de "todavía no hay partidos") */
+.ptds-club{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px #ffffff12;color:var(--ink);text-decoration:none;transition:background .15s}
+.ptds-club:hover{background:#ffffff0f}
+.ptds-club:active{transform:scale(.99)}
+.pc-ico{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#ffffff0d;color:var(--limaV)}
+.pc-ico svg{width:20px;height:20px}
+.pc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pc-tx b{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.pc-tx small{font-size:13px;color:#9a9aa0;line-height:1.3}
+.pc-go{flex:none;width:18px;height:18px;color:#6e6e73}
+#ptdList:has(.ptds-vacio)+.ptds-club{display:none}
+@media (min-width:768px){.ptds-club{max-width:520px}}
+.ptds-sub{color:var(--soft)}
+.ptds-vacio{background:var(--card);box-shadow:inset 0 0 0 1px #ffffff14;color:var(--soft)}
 .card{background:var(--card);border-radius:24px}
-.ptc{box-shadow:inset 0 0 0 1px #e3b34147}
+.ptc{box-shadow:inset 0 0 0 1px #ffffff12}
 .clogo.ini{background:var(--gLima)}
 .tag.ptf{background:var(--gFuego);color:#fff}
 .h[aria-pressed=true]{background:var(--gAm)!important;color:#141414!important}
@@ -71,7 +78,7 @@ main.wrap:has(+ .rail),main.wrap:has(+ .sponsors){padding-bottom:40px}
   .card>.tags{flex-wrap:nowrap;gap:5px}
   .card>.tags .tag{font-size:12px;padding:4px 9px}
   .card>.tags .tag:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .ptds{border-left:0;border-right:0;border-radius:0;box-shadow:none}
+  .ptds{padding-inline:0}
   header{border-radius:0 0 26px 26px}
 }
 
@@ -122,32 +129,43 @@ html.bs-on .tabbar{display:none}
 .bs-ver{flex:1;border:0;border-radius:18px;min-height:54px;background:var(--gAm);color:#141414;font-size:16px;font-weight:800;box-shadow:inset 0 1px 0 #ffffff80,0 10px 24px #ffb02033}
 @media (min-width:700px){.bs{align-items:center}.bs-panel{border-radius:30px;transform:translateY(30px) scale(.98);opacity:0;transition:transform .24s,opacity .24s}.bs.abierta .bs-panel{transform:none;opacity:1}}
 
-/* ---------- Estado vacío ---------- */
-.empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 22px 26px;border-radius:28px;background:linear-gradient(180deg,#1f1f22,#18181a)}
-.empty-ico{width:72px;height:72px;border-radius:24px;display:grid;place-items:center;background:var(--gAm);color:#141414;margin-bottom:8px;box-shadow:0 12px 30px #ffb02033}
-.empty-ico svg{width:36px;height:36px}
-.empty h3{font-size:21px;margin:0}
-.empty p{margin:0;max-width:320px;font-size:15px;line-height:1.45}
-.empty-acc{display:flex;gap:10px;margin-top:16px;width:100%;max-width:340px}
-.empty-acc button{flex:1;border:0;border-radius:18px;min-height:50px;font-weight:700;font-size:15px}
-.empty-go{background:var(--gAm);color:#141414;box-shadow:inset 0 1px 0 #ffffff80}
-.empty-sec{background:var(--carbon3);color:#fff}
+/* ---------- Estado vacío de jugadores: tarjetas fantasma (skeleton) ---------- */
+.sk-card{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:22px;background:#1b1b1e;box-shadow:inset 0 0 0 1px #ffffff0d}
+.sk-card+.sk-card{opacity:.55}
+.sk{display:block;border-radius:10px;background:linear-gradient(90deg,#26262a 0,#303035 40%,#26262a 80%) 0 0/300% 100%;animation:skb 1.8s ease-in-out infinite}
+@keyframes skb{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.sk-row{display:flex;gap:8px}
+.sk-pill{width:68px;height:24px;border-radius:999px}.sk-pill.sk-c{width:52px}
+.sk-t1{width:42%;height:14px}.sk-t2{width:62%;height:30px;border-radius:12px}
+.sk-p{display:flex;align-items:center;gap:12px}.sk-p>div{flex:1;display:flex;flex-direction:column;gap:7px}
+.sk-av{width:38px;height:38px;border-radius:50%;flex:none}
+.sk-l1{width:55%;height:13px}.sk-l2{width:35%;height:11px}
+.sk-btn{height:46px;border-radius:16px;margin-top:2px}
+.sk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sk-limpiar{grid-column:1/-1;justify-self:center;border:0;border-radius:999px;padding:11px 22px;background:var(--carbon3);color:#fff;font-weight:700;font-size:15px}
 
 /* ---------- Barra de pestañas flotante ---------- */
 .tabbar{position:fixed;z-index:15;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));
-  width:min(calc(100% - 24px),520px);display:grid;grid-template-columns:1fr 1fr 1.7fr 1fr 1fr;align-items:center;
-  background:#1d1d20f2;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:28px;padding:8px 6px;
+  width:min(calc(100% - 24px),520px);display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr;align-items:center;
+  background:#1d1d20f2;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:26px;padding:4px 6px;
   box-shadow:0 14px 40px #000a,inset 0 0 0 1px #ffffff12}
-.tabbar>a,.tabbar>button{border:0;background:none;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#8e8e93;padding:6px 0;min-height:52px;border-radius:18px}
-.tabbar>a svg,.tabbar>button svg{width:23px;height:23px}
+/* Celu: solo íconos (el nombre de cada pestaña queda en .tab-t, oculto, para lectores de pantalla) */
+.tabbar>a,.tabbar>button{position:relative;border:0;background:none;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#8e8e93;padding:0;min-height:48px;border-radius:18px}
+.tabbar .tab-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tabbar>a svg,.tabbar>button svg{width:24px;height:24px}
 .tabbar>a.on,.tabbar>button.on{color:var(--amarillo)}
 .tabbar>a:hover,.tabbar>button:hover{color:#e5e5e5}.tabbar>a.on:hover{color:var(--amarillo)}
-.tabbar>a.tab-cta:hover{color:#141414}
-.tabbar .tab-cta{padding:0;align-items:center;justify-content:center}
-.tabbar .tab-cta span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;max-width:112px;height:72px;margin-top:-26px;border-radius:24px;background:var(--gAm);color:#141414;font-size:13.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;box-shadow:inset 0 1px 0 #ffffff80,0 0 0 5px #1d1d20,0 12px 28px #ffb02066}
-.tabbar .tab-cta span svg{width:28px;height:28px}
-.tabbar .tab-cta:active span{transform:scale(.96)}
-@media (max-width:340px){.tabbar .tab-cta span{font-size:12.5px;height:68px}}
+/* "Quiero jugar": pelota de pádel verde lima que asoma por arriba de la barra (media pelota afuera) */
+.tabbar .tab-cta{align-self:stretch;justify-content:flex-start}
+.tabbar .tab-cta span{position:relative;display:grid;place-items:center;width:62px;height:62px;margin-top:-30px;border-radius:50%;color:#141414;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' opacity='.92'%3E%3Cpath d='M13 7c13 12 13 38 0 50M51 7c-13 12-13 38 0 50'/%3E%3C/svg%3E") center/100% no-repeat,
+    radial-gradient(circle at 34% 28%,#f4ff9e 0,#d6f73c 38%,#b5e21f 72%,#8fbd12 100%);
+  box-shadow:inset 0 -4px 8px #5d7f0055,inset 0 3px 6px #ffffff70,0 0 0 5px #1d1d20,0 10px 24px #b5e21f55;transition:transform .15s}
+.tabbar .tab-cta span svg{width:26px;height:26px;filter:drop-shadow(0 1px 0 #ffffff80)}
+.tabbar .tab-cta b{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;font-size:10.5px;line-height:1;font-weight:800;color:var(--limaV);white-space:nowrap;letter-spacing:-.01em}
+.tabbar>a.tab-cta:hover,.tabbar>a.tab-cta.on{color:#141414}
+.tabbar .tab-cta:active span{transform:scale(.94)}
 .tabbar .tab-cta:hover span{filter:brightness(1.05)}
 html.wiz-on .tabbar,html.onb-on .tabbar{display:none}
 /* Escritorio y tablet: la barra pasa a ser un footer fijo de borde a borde (sin esquinas sueltas) */
@@ -157,11 +175,16 @@ html.wiz-on .tabbar,html.onb-on .tabbar{display:none}
     padding:8px max(24px,calc((100% - 760px) / 2)) calc(8px + env(safe-area-inset-bottom));
     background:#141416;border-top:1px solid #ffffff1f;box-shadow:0 -14px 36px #000b;backdrop-filter:none;-webkit-backdrop-filter:none}
   .tabbar>a,.tabbar>button{flex-direction:row;justify-content:center;gap:8px;font-size:14px;min-height:52px;border-radius:14px}
+  .tabbar .tab-t{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .tabbar>a:hover,.tabbar>button:hover{background:#ffffff0a}
   .tabbar>a svg,.tabbar>button svg{width:21px;height:21px}
+  .tabbar .tab-cta{align-self:center;justify-content:center}
   .tabbar .tab-cta:hover{background:none}
-  .tabbar .tab-cta span{flex-direction:row;gap:8px;max-width:220px;height:52px;margin-top:0;border-radius:16px;font-size:16px;box-shadow:inset 0 1px 0 #ffffff80,0 6px 18px #ffb02040}
-  .tabbar .tab-cta span svg{width:24px;height:24px}
+  /* En pantallas grandes, píldora verde lima con el texto adentro */
+  .tabbar .tab-cta span{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:220px;height:52px;margin-top:0;border-radius:16px;
+    background:linear-gradient(180deg,#dcfb5c,#b5e21f);box-shadow:inset 0 1px 0 #ffffff90,0 6px 18px #b5e21f40}
+  .tabbar .tab-cta span svg{width:24px;height:24px;filter:none}
+  .tabbar .tab-cta b{position:static;transform:none;margin:0;font-size:16px;color:#141414}
   .sponsors{padding-bottom:120px}
   main.wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   main.wrap:has(+ .rail),main.wrap:has(+ .sponsors){padding-bottom:40px}
