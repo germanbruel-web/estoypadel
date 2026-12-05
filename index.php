@@ -808,7 +808,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
     <details><summary>Me falló un jugador, ¿qué hago?</summary>
       <p>Buscá las tarjetas que dicen "Jugador de emergencias", tocá ese texto y después "Llamar de emergencia". Elegís qué le ofrecés: "Yo te pago el 50% de la cancha" o "Yo invito". La oferta va en el mensaje y queda registrada, así que cumplila. El pago lo arreglan entre ustedes: <?= marcaHtml() ?> no cobra.</p></details>
     <details><summary>¿Qué son los "Partidos que buscan jugador"?</summary>
-      <p>Son partidos y americanitos que publican los clubes cuando les falta gente: jugadores o parejas. Tocá uno, decí si te viene bien la hora (o proponé otra) y listo: el club ve tu nivel y te escribe por WhatsApp si te elige. Tu número solo lo ve el club.</p></details>
+      <p>Son partidos y americanitos que publican los clubes cuando les falta gente: jugadores o parejas. Ya tienen día y hora fijos: tocá uno, "Me sumo" y listo. El club ve tu nivel y te escribe por WhatsApp si te elige. Tu número solo lo ve el club.</p></details>
     <details><summary>Tengo un club, ¿cómo publico partidos?</summary>
       <p>Tocá "Acceso Club" (arriba, al lado de la ciudad) y entrá con el usuario y la contraseña de tu club (se los pedís al administrador de <?= marcaHtml() ?>, es gratis). Ponés día, hora y nivel, y te damos un link corto para pegar en tus grupos de WhatsApp. Ves la lista de los que se suman, con su nivel y un botón para escribirles, y también jugadores del tablero libres a esa hora.</p></details>
     <details><summary>¿Cómo encuentro jugadores?</summary>

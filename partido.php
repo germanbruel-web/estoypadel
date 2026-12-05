@@ -189,16 +189,15 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
       <div class="campo"><p class="lab">Tu lado</p><div class="row" data-g="lado"><?php foreach ($lados as $k => $v): ?><button type="button" class="chip" data-v="<?= $e($k) ?>" aria-pressed="false"><?= $e($v) ?></button><?php endforeach; ?></div></div>
       <div class="campo"><label class="lab" for="sWa">Tu WhatsApp</label><div class="telw"><b>+54 9</b><input id="sWa" type="tel" inputmode="tel" maxlength="20" autocomplete="tel-national" placeholder="351 123 4567"></div></div>
     </div>
-    <p class="lab" style="margin-top:4px">¿Te viene bien a las <?= $e($pub['hora']) ?>?</p>
-    <div class="opts" data-g="cuando">
-      <button type="button" class="opt" data-v="si" aria-pressed="true"><b>Sí, <?= $e($pub['hora']) ?></b><small>Me viene bien</small></button>
-      <button type="button" class="opt" data-v="otra" aria-pressed="false"><b>Otra hora</b><small>Propongo cuándo</small></button>
+    <?php // El partido ya está armado por el club: te sumás a esa hora, no se propone otra ?>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:4px;padding:12px 14px;border-radius:14px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff12">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;color:var(--limaV)"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Te sumás al partido de las <b><?= $e($pub['hora']) ?> hs</b>
+        <small style="display:block;color:var(--soft2);margin-top:2px"><?= $e($pub['dia'] === 'hoy' ? 'Hoy · ' : ($pub['dia'] === 'manana' ? 'Mañana · ' : '')) ?><?= $e($pub['fecha_txt']) ?> · El horario lo fija el club</small></span>
     </div>
-    <div id="sOtra" class="hidden" style="margin-top:12px"><div class="row" id="sHoras"></div>
-      <p class="hint">El club decide. Si le sirve tu horario, te escribe igual.</p></div>
     <input class="hp" id="sWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="err hidden" id="sErr" role="alert"></p>
-    <button type="submit" class="go" id="sOk" style="margin-top:20px">Me sumo</button>
+    <button type="submit" class="go" id="sOk" style="margin-top:20px">Me sumo a las <?= $e($pub['hora']) ?></button>
     <p class="hint" style="text-align:center">Tu WhatsApp solo lo ve el club.</p>
   </form>
   <?php endif; ?>
@@ -209,7 +208,7 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
     <h2 style="margin-top:14px" id="yaT">¡Listo!</h2>
     <p class="sub" id="yaP"><?= $e($pub['organizador']) ?> ya ve que te sumás. Si te elige, te escribe por WhatsApp.</p>
     <div class="pasos">
-      <div><span>1</span><span><b>El club elige</b>Ve a todos los que se sumaron, con su nivel y horario.</span></div>
+      <div><span>1</span><span><b>El club elige</b>Ve a todos los que se sumaron, con su nivel.</span></div>
       <div><span>2</span><span><b>Te escribe por WhatsApp</b>Arreglan entre ustedes la cancha y cómo se paga.</span></div>
       <div><span>3</span><span><b>Si se completa con otro</b>Este link va a decir Completo. Tu número no le llega a nadie más.</span></div>
     </div>
@@ -339,16 +338,8 @@ if (C.modo === 'ver' && C.partido) {
       $('sCambiar').onclick = () => { editar = true; armarSumo(); $('sNom').focus(); };
     }
   };
-  // Otra hora: hasta 2 horas antes o después, sin las que ya pasaron
-  let otraHora = null;
-  const horasOtra = () => {
-    const i = C.franjas.indexOf(P.hora), cerca = C.franjas.slice(Math.max(0, i - 4), i + 5).filter(h => h !== P.hora && (P.dia !== 'hoy' || h > ahora()));
-    $('sHoras').innerHTML = cerca.map(h => `<button type="button" class="chip h" data-h="${esc(h)}" aria-pressed="${h === otraHora}">${esc(h)}</button>`).join('');
-  };
   if ($('fSumo')) {
     const f = $('fSumo'), g = n => f.querySelector(`[data-g=${n}]`);
-    g('cuando').addEventListener('cambio', () => { const o = elegido(g('cuando')) === 'otra'; $('sOtra').classList.toggle('hidden', !o); if (o) horasOtra(); });
-    $('sHoras').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) { otraHora = b.dataset.h; horasOtra(); } });
     f.addEventListener('submit', async e => {
       e.preventDefault(); err('sErr', '');
       const y = yo.get(), usaPerfil = !$('sPerfil').classList.contains('hidden');
@@ -358,11 +349,9 @@ if (C.modo === 'ver' && C.partido) {
       if (!cat) return err('sErr', 'Elegí tu categoría.');
       if (!lado) return err('sErr', 'Elegí tu lado.');
       if (!celOk(wa)) return err('sErr', 'Revisá tu WhatsApp: código de área y número, sin 0 ni 15. Ej: 351 123 4567.');
-      const otra = elegido(g('cuando')) === 'otra';
-      if (otra && !otraHora) return err('sErr', 'Elegí qué hora te viene bien.');
       $('sOk').disabled = true;
       try {
-        const j = await post({action: 'partido_join', id, nombre: nom, categoria: cat, lado, whatsapp: wa, hora: otra ? otraHora : '', website: $('sWeb').value});
+        const j = await post({action: 'partido_join', id, nombre: nom, categoria: cat, lado, whatsapp: wa, website: $('sWeb').value});
         if (!j.ok) throw new Error(j.error || 'No pudimos sumarte.');
         // Se guarda también club, día, hora y link: así "Tus partidos" (etiqueta Jugador) lo lista desde el tablero
         const s = sumados.get(); s[id] = {token: j.data.token, hora: j.data.hora, club: P.club, fecha: P.fecha, hp: P.hora, link: P.link}; sumados.set(s);

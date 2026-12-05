@@ -585,7 +585,7 @@ function partidoCrear(array $body): never
 // ============================================================
 function partidoSumarme(array $body): never
 {
-    global $categorias, $lados, $franjas;
+    global $categorias, $lados;
     if (!empty($body['website'])) json_err('Spam detectado.', 422);
     $pdo = getDB();
     $p = buscarPartido($pdo, (int) ($body['id'] ?? 0));
@@ -602,9 +602,9 @@ function partidoSumarme(array $body): never
     $wa = celularAR((string) ($body['whatsapp'] ?? ''));
     if ($wa === null) json_err('Tu teléfono no corresponde a un celular de Argentina. Escribí el código de área y el número, sin 0 ni 15. Ej: 351 123 4567.');
     if ($wa === $p['whatsapp']) json_err('Este partido lo armaste vos.');
-    $hora = (string) ($body['hora'] ?? '');
-    $hora = ($hora === '' || $hora === $p['hora']) ? null : $hora;
-    if ($hora !== null && !in_array($hora, $franjas, true)) json_err('Elegí otra hora de la lista.');
+    // El partido ya está armado a una hora fija: quien se suma va a esa hora. No se acepta proponer otra
+    // (se ignora cualquier "hora" que llegue, también desde páginas viejas en caché).
+    $hora = null;
 
     // Ciudad demo: se simula que te sumaste, sin guardar tu nombre ni tu WhatsApp
     if ((int) ($p['ciudad_demo'] ?? 0) === 1) json_ok(['token' => bin2hex(random_bytes(16)), 'hora' => $hora, 'demo' => true]);
@@ -739,7 +739,7 @@ function rellenarPartidosDemo(PDO $pdo, int $ciudadId, array $franjas): array
                     do { $nom = $pick($nombres); } while (in_array($nom, $ya, true));
                     $ya[] = $nom;
                     $insS->execute([':p' => $pid, ':n' => $nom, ':c' => $pick($cats), ':l' => $pick($lds),
-                                    ':w' => sprintf('549000000%04d', $num++ % 10000), ':h' => random_int(1, 5) === 1 ? $pick($horas) : null,
+                                    ':w' => sprintf('549000000%04d', $num++ % 10000), ':h' => null,
                                     ':t' => hashToken(bin2hex(random_bytes(16))), ':cr' => date('Y-m-d H:i:s')]);
                 }
                 $creados[$dia]++;
