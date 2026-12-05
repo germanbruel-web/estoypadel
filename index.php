@@ -272,6 +272,19 @@ header p .ciu{font-weight:700;color:var(--ink);white-space:nowrap}
 .tag.ptf{background:var(--ball);color:var(--onGold);font-weight:700}
 .tag.nivel{background:var(--amarF);color:var(--amar)}
 .ptc-s{font-size:14px;color:var(--verde);font-weight:600;margin-top:-4px}
+/* Ya me sumé a este partido */
+.ptc-yo{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#5ac8fa;background:#5ac8fa14;border:1px solid #5ac8fa40;border-radius:12px;padding:8px 12px}
+/* Tus partidos (etiqueta "Jugador · <nombre>") */
+.tus h4{margin:14px 0 6px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+.tus h4:first-child{margin-top:0}
+.tus-f{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ffffff14}
+.tus-i{flex:1;min-width:0;display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer}
+.tus-i>b{font-size:17px;font-weight:800;min-width:48px}
+.tus-i>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.tus-f strong{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tus-f small{font-size:13px;color:var(--soft)}
+.tus-b{flex:none;border:0;background:var(--fill);color:var(--ink);border-radius:12px;min-height:40px;padding:0 12px;font:inherit;font-size:14px;font-weight:600;text-decoration:none;display:inline-grid;place-items:center;cursor:pointer}
+.tus-b.baja{color:#ff3b30}
 .ptds-vacio{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--limaF);box-shadow:inset 0 0 0 1px #c6f43240;color:#eef8d0;font-size:15px;text-decoration:none}
 .ptds-vacio b{color:var(--ink)}.ptds-vacio span{flex:1}.ptds-vacio i{font-style:normal;color:var(--lima);font-weight:700;white-space:nowrap}
 .ptds-vacio a{text-decoration:none}
@@ -527,7 +540,17 @@ input.txt{width:100%;background:var(--fill);border:0;border-radius:14px;color:va
 .rol:hover{color:var(--lima);border-color:var(--lima)}
 .rol-club{color:var(--verde);background:#8ee04a18;border-color:#8ee04a55}.rol-club:hover{color:var(--verde);border-color:var(--verde)}
 .rol-admin{color:#ff7a3d;background:linear-gradient(135deg,#ff8a1a1f,#ff3b301f);border-color:#ff5a3a66}.rol-admin:hover{color:#ff9a5a;border-color:#ff7a3d}
-@media (max-width:640px){.rol{font-size:12px;padding:5px 9px;min-height:32px}.rol span{max-width:76px}}
+.rol-jug{color:#5ac8fa;background:#5ac8fa14;border-color:#5ac8fa55}.rol-jug:hover{color:#8ad9ff;border-color:#5ac8fa}
+.rol b{font-weight:800}.rol b+span{font-weight:600}
+.rol[hidden]{display:none}
+@media (max-width:640px){.rol{font-size:12px;padding:5px 9px;min-height:32px}.rol span{max-width:76px}.rol-jug span{display:none}}   /* en el celu alcanza con "Jugador": la ciudad no se corta *//* Inicio en el celular: limpio, la ciudad manda. Sin "Paso 1 de 2" ni "Acceso Club" (los clubes entran por "Soy club").
+   Si ya entraste como club, admin o jugador, ese indicador sí se ve. Selectores reforzados porque app.css carga después. */
+@media (max-width:640px){
+  .wiz-hola .wiz-k{display:none}
+  .wiz-hola h1{margin-top:0}
+  .wiz-pills .rol-acc{display:none}
+  .wiz-pills .wiz-city span{max-width:180px}
+}
 .city-top{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ball);background:#ffc10714;border:1px solid #ffc10733;border-radius:999px;padding:7px 12px;min-height:36px;text-decoration:none;white-space:nowrap}
 .city-top span{max-width:160px;overflow:hidden;text-overflow:ellipsis}
 .city-top .chev{opacity:.8}
@@ -535,6 +558,7 @@ input.txt{width:100%;background:var(--fill);border:0;border-radius:14px;color:va
 .how{border:0;background:none;color:var(--soft);font-size:15px;font-weight:500;padding:8px 2px;text-decoration:underline;text-decoration-color:#ffc10766;text-underline-offset:4px}
 .how:hover{color:var(--ball)}
 @media (max-width:640px){.bar-r{gap:8px}.city-top{font-size:13px;padding:6px 10px}.city-top span{max-width:120px}.logo-img{max-width:150px}.how .how-t{display:none}.how{width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:999px;text-decoration:none;display:inline-grid;place-items:center}.how:before{content:"?";font-weight:700;font-size:16px;color:var(--ball)}}
+@media (max-width:400px){.bar-r{gap:6px}.city-top .chev,.bar-r .rol-jug i,.wiz-pills .rol-jug i{display:none}.bar-r .city-top,.bar-r .rol{padding-left:8px;padding-right:8px}.bar-r .city-top{font-size:12.5px}}   /* celus angostos: la flechita cede lugar al nombre de la ciudad */
 .faq{border:0;border-radius:24px;padding:0;background:var(--solid);color:var(--ink);width:min(94vw,620px);max-height:88dvh;box-shadow:0 30px 80px #000c,inset 0 0 0 1px var(--line)}
 .faq::backdrop{background:#000a;backdrop-filter:blur(6px)}
 .faq-head{position:sticky;top:0;background:var(--solid);display:flex;align-items:center;justify-content:space-between;padding:20px 22px 14px;border-bottom:1px solid var(--line);z-index:1}
@@ -611,6 +635,31 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 .pin-slots i.lleno{background:#48484a;box-shadow:inset 0 0 0 1px #ffffff38}
 .pin-slots i.on{box-shadow:inset 0 0 0 2px var(--g1)}
 .opt[aria-pressed=false],.box .chip[aria-pressed=false]{box-shadow:inset 0 0 0 1px #ffffff1a}
+/* Formulario "Quiero jugar" en el celular: sin cajas rígidas que corten el texto.
+   Tipo de partido → chips del ancho de la palabra. Opciones con explicación (solo/pareja, día, estilo) →
+   filas de ancho completo tipo lista nativa, con círculo de selección a la derecha. Desktop queda igual. */
+@media (max-width:640px){
+  .box .opts.three{display:flex;flex-wrap:wrap;gap:8px}
+  .box .opts.three .opt{min-height:44px;padding:10px 18px;border-radius:999px}
+  .box .opts.three .opt b{font-size:16px}
+  .box .opts:not(.three){grid-template-columns:1fr;gap:0;border-radius:16px;overflow:hidden;border:1px solid #ffffff1a}
+  .box .opts:not(.three) .opt{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;min-height:56px;padding:12px 16px;border-radius:0;box-shadow:none}
+  .box .opts:not(.three) .opt + .opt{border-top:1px solid #ffffff1a}
+  .box .opts:not(.three) .opt[aria-pressed=true]{background:#ffc10714;box-shadow:none}
+  .box .opts:not(.three) .opt b,.box .opts:not(.three) .opt small{grid-column:1}
+  .box .opts:not(.three) .opt small{display:block;margin-top:1px}
+  .box .opts:not(.three) .opt::after{content:"";grid-column:2;grid-row:1 / span 2;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #636366;transition:box-shadow .15s}
+  .box .opts:not(.three) .opt[aria-pressed=true]::after{box-shadow:inset 0 0 0 7px var(--g1)}
+  .box .opts:not(.three) .opt:focus-visible{outline:2px solid var(--g1);outline-offset:-2px}
+}
+/* Chips de elección del formulario (categoría y lado, tuyos y de tu pareja): mismo criterio que "Tipo de partido".
+   Seleccionado = fondo dorado suave + borde dorado (antes era blanco). Los horarios ([data-r]) tienen su propio estilo. */
+.box .chip[data-f]{font-weight:600}
+.box .chip[data-f][aria-pressed=true]{background:linear-gradient(135deg,#ffc1071f,#ffb3001f);color:var(--ink);box-shadow:inset 0 0 0 2px var(--g1)}
+@media (max-width:640px){.box .chip[data-f]{min-height:44px;padding:10px 18px;font-size:16px}}
+/* Títulos de cada campo del formulario (Tipo de partido, Tu nombre, Tu categoría, Tu lado…) en amarillo de la marca, 1 px más grandes.
+   "(opcional)" conserva su gris. */
+.box .lab{color:var(--amarillo);font-size:16px}
 </style>
 <link rel="stylesheet" href="app.css?v=17"><?= fotoHeaderCss() ?>
 <!-- CSS fijo de Tailwind (reset + utilidades usadas) y spinner. Va último, como lo inyectaba el CDN. -->
@@ -645,7 +694,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 // Inicio: se muestra en cada visita nueva; dentro de la misma visita se vuelve directo al día elegido
 (() => { let d = null; try { d = sessionStorage.getItem('pd_dia'); } catch {}
   const h = location.hash;
-  if (h === '#inicio' || (!d && !/^#(hoy|manana|ptds|jugadores|jugar|ayuda)$/.test(h))) { document.getElementById('wiz').hidden = false; document.documentElement.classList.add('wiz-on'); } })();
+  if (h === '#inicio' || (!d && !/^#(hoy|manana|ptds|jugadores|jugar|ayuda|tus)$/.test(h))) { document.getElementById('wiz').hidden = false; document.documentElement.classList.add('wiz-on'); } })();
 </script>
 <div class="bar"><div class="wrap">
   <?php if (LOGO_URL !== ''): ?><div class="logo"><img class="logo-img" src="<?= htmlspecialchars(LOGO_URL, ENT_QUOTES, 'UTF-8') ?>" alt="ESTOY padel"></div><?php else: ?><div class="logo"><svg width="26" height="26" viewBox="0 0 42 42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc107"/><stop offset="1" stop-color="#ffb300"/></linearGradient></defs><circle cx="21" cy="21" r="19" fill="url(#lg)"/><path d="M7 13c8 4 8 12 0 16M35 13c-8 4-8 12 0 16" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span class="brand">ESTOY <b>padel<sup>®</sup></b></span></div><?php endif; ?>
@@ -730,7 +779,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 </footer>
 <?php endif; ?>
 
-<?= tabbarHtml() ?>
+<?= tabbarHtml() ?><?= rolJugadorJs() ?>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="stTitle">
   <div class="box" id="box"></div>
@@ -810,6 +859,14 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
   <div class="pinw"><input class="txt pin" id="bajaPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off"><button type="button" class="ojo" aria-label="Mostrar PIN" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="tacha" d="M4 4l16 16"/></svg></button></div>
   <p class="err hidden" id="bajaErr"></p>
   <div class="nav"><button id="bajaNo">Cancelar</button><button class="go" id="bajaOk" style="background:#ff3b30">Eliminar</button></div>
+</dialog>
+
+<!-- "Jugador · <nombre>": tus partidos (los que te sumaste desde este celular) y tus avisos -->
+<dialog class="dlg" id="dlgTus" aria-labelledby="tusT">
+  <h3 id="tusT">Tus partidos</h3>
+  <p id="tusYo"></p>
+  <div id="tusLista" class="tus"></div>
+  <div class="nav" style="margin-top:16px"><button type="button" id="tusNo">Cerrar</button></div>
 </dialog>
 
 <!-- Explicación del ícono "Jugador de emergencias" de la tarjeta -->
@@ -900,6 +957,7 @@ const CONFIG = <?= $jsConfig ?>;
 const HOURS = CONFIG.franjas;                       // ['07:00', ...]
 const LV = CONFIG.categorias, SD = CONFIG.lados, TP = CONFIG.tipos, ES = CONFIG.estilos;
 const fecha = dia => { const d = new Date(); if (dia === 'manana') d.setDate(d.getDate() + 1); return d; };
+const fechaISO = dia => { const d = fecha(dia); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const cap = t => t[0].toUpperCase() + t.slice(1);
@@ -1008,7 +1066,10 @@ const tarjetaPartido = p => `<article class="card ptc">
       <div class="time">${esc(p.hora)}<small> hs</small></div>
       <div class="desde">Le ${p.faltan === 1 ? 'falta' : 'faltan'} ${esc(p.faltan_cuantos)} para completar el ${p.formato === 'americanito' ? 'americanito' : 'partido'}</div></div></div>
     ${p.sumados ? `<div class="ptc-s">Ya se ${p.sumados === 1 ? 'sumó 1 jugador' : 'sumaron ' + p.sumados + ' jugadores'}</div>` : ''}
-    <div class="actions"><a class="wa" href="${esc(p.link)}">Ver partido y sumarme</a></div>
+    ${sumados.get()[p.id]
+      ? `<div class="ptc-yo">${TILDE}Ya te sumaste${sumados.get()[p.id].hora ? ` · propusiste las ${esc(sumados.get()[p.id].hora)}` : ''}</div>
+         <div class="actions"><a class="wa" href="${esc(p.link)}">Ver partido</a><button type="button" class="del" data-bajar="${p.id}">Bajarme</button></div>`
+      : `<div class="actions"><a class="wa" href="${esc(p.link)}">Ver partido y sumarme</a></div>`}
   </article>`;
 function renderPartidos(){
   const conPartidos = ptd.clubes.filter(c => c.partidos > 0);
@@ -1021,6 +1082,72 @@ function renderPartidos(){
     : `<div class="ptds-vacio"><span><b>Todavía no hay partidos para ${st.dia === 'manana' ? 'mañana' : 'hoy'}.</b> Cuando un club publique uno al que le falta gente, te sumás desde acá.</span><a href="clubes.php"><i>Soy un club</i></a></div>`;
 }
 $('ptdClubs').addEventListener('click', e => { const b = e.target.closest('[data-club]'); if (b) { ptdClub = b.dataset.club || null; renderPartidos(); } });
+$('ptdList').addEventListener('click', e => { const b = e.target.closest('[data-bajar]'); if (b) bajarme(+b.dataset.bajar); });
+
+/* ---- Partidos a los que me sumé (desde este celular): {id: {token, hora, club, fecha, hp, link}} ---- */
+const sumados = {
+  get(){ try { return JSON.parse(localStorage.getItem('pd_sumados') || '{}') || {}; } catch { return {}; } },
+  set(o){ try { localStorage.setItem('pd_sumados', JSON.stringify(o)); } catch {} },
+};
+const TILDE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// ¿Ya terminó? (fecha y hora del partido + lo que dura). Sin fecha guardada no se puede saber: se deja.
+const terminado = s => !!(s.fecha && s.hp) && Date.now() > new Date(`${s.fecha}T${s.hp}:00`).getTime() + CONFIG.duracion * 60000;
+async function bajarme(id){
+  if (!confirm('¿Te bajás de este partido? El club deja de verte en la lista.')) return;
+  const s = sumados.get();
+  try {
+    const r = await fetch('api.php', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'partido_unjoin', id, token: s[id]?.token || ''})});
+    const j = await r.json();
+    if (!j.ok) throw 0;
+  } catch { toast('No pudimos bajarte. Probá de nuevo.'); return; }
+  delete s[id]; sumados.set(s); toast('Te bajaste del partido');
+  cargarPartidos(); if ($('dlgTus').open) pintarTus();
+}
+
+/* ---- "Jugador · <nombre>": Tus partidos ---- */
+async function pintarTus(){
+  const y = yo.get(), lista = $('tusLista');
+  $('tusYo').textContent = y.n ? [y.n, LV[y.c1] ?? y.c1, sideTxt(y.s1 || '')].filter(Boolean).join(' · ') : 'Estás como jugador en este celular.';
+  // Partidos: los guardados al sumarte. Los de antes (sin datos) se completan con los del tablero cargado.
+  const s = sumados.get(); let cambio = false;
+  for (const id in s) if (terminado(s[id])) { delete s[id]; cambio = true; }
+  if (cambio) sumados.set(s);
+  const ps = Object.entries(s).map(([id, v]) => {
+    const p = ptd.partidos.find(x => x.id === +id);
+    return v.club ? {id: +id, ...v} : p ? {id: +id, club: p.club, fecha: p.fecha, hp: p.hora, link: p.link, hora: v.hora} : null;
+  }).filter(Boolean).sort((a, b) => (a.fecha + a.hp).localeCompare(b.fecha + b.hp));
+  const cuando = f => f === fechaISO('hoy') ? 'Hoy' : f === fechaISO('manana') ? 'Mañana' : f.split('-').reverse().slice(0, 2).join('/');
+  const filaP = p => `<div class="tus-f"><a class="tus-i" href="${esc(p.link)}" title="Ver el partido"><b>${esc(p.hp)}</b><span><strong>${esc(p.club)}</strong><small>${cuando(p.fecha)}${p.hora ? ` · propusiste las ${esc(p.hora)}` : ''} · Ver partido</small></span></a>
+    <button type="button" class="tus-b baja" data-bajar="${p.id}">Bajarme</button></div>`;
+  lista.innerHTML = `<h4>Te sumaste a</h4>${ps.length ? ps.map(filaP).join('') : '<p class="hint" style="margin:0 0 6px">Todavía a ninguno desde este celular. Los partidos de los clubes están en el tablero.</p>'}<div id="tusAv"></div>`;
+  // Avisos propios ("Estoy disponible"): se buscan en hoy y mañana
+  const mios = store.get();
+  if (!Object.keys(mios).length) return;
+  const dias = CONFIG.manana ? ['hoy', 'manana'] : ['hoy'], av = [];
+  for (const d of dias) {
+    try { const j = await (await fetch('api.php?dia=' + d + '&ciudad=' + encodeURIComponent(CONFIG.ciudad), {cache: 'no-store'})).json();
+      if (j.ok) av.push(...j.data.filter(x => x.id in mios)); } catch {}
+  }
+  if (!av.length || !$('tusAv')) return;
+  $('tusAv').innerHTML = `<h4>Tus avisos</h4>` + av.map(a => `<div class="tus-f"><button type="button" class="tus-i" data-veraviso="${a.dia}" title="Ver en el tablero"><b>${esc(a.franja)}</b><span><strong>Disponible</strong><small>${diaTxt(a.dia)}${a.franja !== hasta(a) ? ` · hasta las ${esc(hasta(a))}` : ''} · Ver</small></span></button>
+    <button type="button" class="tus-b baja" data-delaviso="${a.id}">Dar de baja</button></div>`).join('');
+}
+function abrirTus(){ pintarTus(); $('dlgTus').showModal(); }
+$('tusNo').onclick = () => $('dlgTus').close();
+$('dlgTus').addEventListener('click', async e => {
+  if (e.target.id === 'dlgTus') { $('dlgTus').close(); return; }
+  const b = e.target.closest('[data-bajar]'); if (b) { bajarme(+b.dataset.bajar); return; }
+  const v = e.target.closest('[data-veraviso]');
+  if (v) { $('dlgTus').close(); if (v.dataset.veraviso !== st.dia) { st.dia = v.dataset.veraviso; document.querySelectorAll('.days button').forEach(x => x.setAttribute('aria-pressed', x.dataset.d === st.dia)); await cargar(); } irTab('jugadores'); return; }
+  const d = e.target.closest('[data-delaviso]');
+  if (d) {
+    if (!confirm('¿Dar de baja tu aviso?')) return;
+    try { await borrar(+d.dataset.delaviso, store.get()[d.dataset.delaviso]); toast('Tu aviso se dio de baja'); cargar(); pintarTus(); }
+    catch (x) { toast(x.message); }
+  }
+});
+// La etiqueta "Jugador · <nombre>" del encabezado abre Tus partidos sin recargar
+document.addEventListener('click', e => { const a = e.target.closest('.rol-jug'); if (a) { e.preventDefault(); if (!wiz.hidden) { guardarDia(st.dia); cerrarInicio(); } abrirTus(); } });
 
 function renderHours(){
   const lista = HOURS.filter(f => !past(st.dia, f));
@@ -1234,7 +1361,7 @@ function igOk(v){
 /* ---- Contactar: el WhatsApp se pide al servidor con nombre y celular ---- */
 const yo = {
   get(){ try { return JSON.parse(localStorage.getItem('pd_yo') || '{}'); } catch { return {}; } },
-  set(o){ try { localStorage.setItem('pd_yo', JSON.stringify(o)); } catch {} },
+  set(o){ try { localStorage.setItem('pd_yo', JSON.stringify(o)); } catch {} window.pintarRolJug?.(); },   // repinta "Jugador · <nombre>"
 };
 let ctoAviso = null, ctoOferta = 'mitad', ctoEmergencia = false;   // ctoEmergencia: se llama de urgencia, con oferta
 const pintarOferta = () => $('ofs').querySelectorAll('.of').forEach(b => b.setAttribute('aria-checked', b.dataset.of === ctoOferta));
@@ -1367,7 +1494,7 @@ function sheet(err = ''){
   let b = '';
   if (step === 0) {
     b = `<section class="campo"><p class="lab">Tipo de partido</p><div class="opts three">${Object.entries(TP).map(([k, v]) => opt('tp', k, v, '')).join('')}</div></section>
-      ${CONFIG.pareja ? `<section class="campo"><p class="lab">¿Te sumás solo o con pareja?</p><div class="opts">${opt('m', 'solo', 'Yo solo', 'Me sumo a un partido')}${opt('m', 'pareja', 'Con pareja', 'Nos sumamos los dos')}</div></section>` : ''}
+      ${CONFIG.pareja ? `<section class="campo"><p class="lab">¿Te sumás solo o con compa?</p><div class="opts">${opt('m', 'solo', 'Yo solo', '')}${opt('m', 'pareja', 'Con compa', '')}</div></section>` : ''}
       ${hayPerfil() ? `<p class="perf">Completamos con tus datos de la última vez.<button type="button" class="more" data-perfil="borrar">Borrar mis datos de este celular</button></p>` : ''}
       <section class="campo fotoc">
         <button type="button" class="fotob${f.foto ? ' con' : ''}" data-foto="elegir" aria-label="${f.foto ? 'Cambiar tu foto' : 'Agregar tu foto'}">${f.foto ? `<img src="${esc(f.foto)}" alt="">` : CAM}</button>
@@ -1472,6 +1599,7 @@ $('box').addEventListener('click', async e => {
   if (b.dataset.foto === 'quitar') { f.foto = ''; sheet(); return; }
   if (b.dataset.perfil === 'borrar') {
     try { localStorage.removeItem('pd_yo'); } catch {}
+    window.pintarRolJug?.();
     Object.assign(f, PERFIL_VACIO); sheet(); toast('Borramos tus datos de este celular'); return;
   }
   if (b.dataset.em) {
@@ -1582,11 +1710,12 @@ const marcarTab = () => {
   document.querySelectorAll('#tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === act));
 };
 addEventListener('scroll', marcarTab, {passive: true}); marcarTab();
-// Llegó desde otra página con una pestaña (#jugar, #ayuda, #ptds, #jugadores, #inicio)
+// Llegó desde otra página con una pestaña (#jugar, #ayuda, #ptds, #jugadores, #inicio) o desde "Jugador · <nombre>" (#tus)
 { const h = location.hash.slice(1);
-  if (['jugar', 'ayuda', 'ptds', 'jugadores', 'inicio'].includes(h)) {
+  if (['jugar', 'ayuda', 'ptds', 'jugadores', 'inicio', 'tus'].includes(h)) {
     history.replaceState(null, '', location.pathname + location.search);
-    if (h === 'jugar' || h === 'ayuda') irTab(h);
+    if (h === 'tus') { guardarDia(st.dia); if (!wiz.hidden) cerrarInicio(); setTimeout(abrirTus, 700); }   // espera los partidos del tablero
+    else if (h === 'jugar' || h === 'ayuda') irTab(h);
     else if (h !== 'inicio') { guardarDia(st.dia); setTimeout(() => irTab(h, false), 700); }
   } }
 

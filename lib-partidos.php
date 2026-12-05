@@ -381,15 +381,30 @@ function tabbarHtml(string $tablero = '', string $activa = ''): string
         . $tab('jugadores', 'Jugadores') . $tab('ayuda', 'Ayuda') . '</nav>';
 }
 /**
- * Indicador de rol para el encabezado (para saber rápido cómo estás navegando):
- * "Acceso Club" si no hay sesión, el nombre del club si entraste como club, "Admin" si sos el administrador.
+ * Indicador de rol para el encabezado, en texto (para saber rápido cómo estás navegando):
+ * "Admin", "Club · <nombre>" y "Jugador · <nombre>". Si no hay ninguno, "Acceso Club".
+ * El jugador no tiene cuenta: su etiqueta sale oculta y la completa rolJugadorJs() con los datos guardados en el celular.
  */
 function rolHtml(PDO $pdo): string
 {
     $s = sesionGestion(); $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); $h = '';
     if ($s['admin']) $h .= '<a class="rol rol-admin" href="admin.php" title="Estás como administrador. Ir al panel"><i></i><span>Admin</span></a>';
-    if ($c = accesoSesion($pdo)) $h .= '<a class="rol rol-club" href="clubes.php" title="' . $e('Estás como club: ' . $c['nombre'] . ' (' . $c['responsable'] . '). Ir al panel del club') . '"><i></i><span>' . $e($c['nombre']) . '</span></a>';
-    return $h !== '' ? $h : '<a class="rol" href="clubes.php" title="Para clubes: entrá para publicar partidos"><span>Acceso Club</span></a>';
+    if ($c = accesoSesion($pdo)) $h .= '<a class="rol rol-club" href="clubes.php" title="' . $e('Estás como club: ' . $c['nombre'] . ' (' . $c['responsable'] . '). Ir al panel del club') . '"><i></i><b>Club</b><span>· ' . $e($c['nombre']) . '</span></a>';
+    $gestion = $h !== '';
+    $h .= '<a class="rol rol-jug" href="index.php#tus" title="Estás como jugador. Ver tus partidos" hidden><i></i><b>Jugador</b><span></span></a>';
+    if (!$gestion) $h .= '<a class="rol rol-acc" href="clubes.php" title="Para clubes: entrá para publicar partidos"><span>Acceso Club</span></a>';
+    return $h;
+}
+
+/**
+ * Completa la etiqueta "Jugador · <nombre>" con el perfil guardado en este celular (pd_yo) y oculta "Acceso Club".
+ * Se incluye una vez por página, después del encabezado. window.pintarRolJug() la repinta si el perfil cambia.
+ */
+function rolJugadorJs(): string
+{
+    return "<script>window.pintarRolJug=()=>{let y={};try{y=JSON.parse(localStorage.getItem('pd_yo')||'{}')||{}}catch{}"
+        . "const n=String(y.n||'').trim();document.querySelectorAll('.rol-jug').forEach(a=>{a.hidden=!n;a.querySelector('span').textContent=n?'· '+n.split(/\\s+/)[0]:'';"
+        . "a.title=n?'Estás como jugador: '+n+'. Ver tus partidos':''});document.querySelectorAll('.rol-acc').forEach(a=>a.hidden=!!n)};pintarRolJug();</script>";
 }
 
 /**

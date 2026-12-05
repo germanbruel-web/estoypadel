@@ -97,7 +97,7 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="partidos.css?v=8">
+<link rel="stylesheet" href="partidos.css?v=10">
 <link rel="stylesheet" href="app.css?v=17"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
@@ -213,7 +213,8 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
       <div><span>2</span><span><b>Te escribe por WhatsApp</b>Arreglan entre ustedes la cancha y cómo se paga.</span></div>
       <div><span>3</span><span><b>Si se completa con otro</b>Este link va a decir Completo. Tu número no le llega a nadie más.</span></div>
     </div>
-    <button type="button" class="lnk" id="bajarme" style="margin-top:12px">Bajarme de este partido</button>
+    <button type="button" class="sec" id="bajarme" style="margin-top:16px;color:#ff3b30">Bajarme de este partido</button>
+    <p class="hint" style="text-align:center;margin:8px 0 0">¿Ya no podés ir? Bajate así el club no cuenta con vos.</p>
   </section>
 
   <?php if ($pub['estado'] === 'completo'): ?>
@@ -238,7 +239,7 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
   <a class="sec" href="<?= $e($tablero) ?>">Ver más partidos y jugadores<?= $ciudad ? ' en ' . $e($ciudad['nombre']) : '' ?></a>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<?= tabbarHtml($tablero, 'ptds') ?>
+<?= tabbarHtml($tablero, 'ptds') ?><?= rolJugadorJs() ?>
 
 <script>
 {
@@ -363,8 +364,9 @@ if (C.modo === 'ver' && C.partido) {
       try {
         const j = await post({action: 'partido_join', id, nombre: nom, categoria: cat, lado, whatsapp: wa, hora: otra ? otraHora : '', website: $('sWeb').value});
         if (!j.ok) throw new Error(j.error || 'No pudimos sumarte.');
-        const s = sumados.get(); s[id] = {token: j.data.token, hora: j.data.hora}; sumados.set(s);
-        if (!C.demo) yo.set({...yo.get(), n: nom, c: String(wa).replace(/\D/g, '').replace(/^549/, ''), c1: cat, s1: lado});
+        // Se guarda también club, día, hora y link: así "Tus partidos" (etiqueta Jugador) lo lista desde el tablero
+        const s = sumados.get(); s[id] = {token: j.data.token, hora: j.data.hora, club: P.club, fecha: P.fecha, hp: P.hora, link: P.link}; sumados.set(s);
+        if (!C.demo) { yo.set({...yo.get(), n: nom, c: String(wa).replace(/\D/g, '').replace(/^549/, ''), c1: cat, s1: lado}); window.pintarRolJug?.(); }
         $('yaT').textContent = `¡Listo, ${nom.split(' ')[0]}!`;
         vistaJugador(); $('yaSumado').scrollIntoView({block: 'center'});
       } catch (x) { err('sErr', x.message); }
@@ -372,8 +374,10 @@ if (C.modo === 'ver' && C.partido) {
     });
   }
   $('bajarme').onclick = async () => {
+    if (!confirm('¿Te bajás de este partido? El club deja de verte en la lista.')) return;
     const s = sumados.get(), t = s[id]?.token;
-    try { await post({action: 'partido_unjoin', id, token: t}); } catch {}
+    try { const j = await post({action: 'partido_unjoin', id, token: t}); if (!j.ok) throw 0; }
+    catch { toast('No pudimos bajarte. Probá de nuevo.'); return; }
     delete s[id]; sumados.set(s); toast('Te bajaste del partido'); vistaJugador();
   };
 
