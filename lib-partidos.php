@@ -391,20 +391,58 @@ function rolHtml(PDO $pdo): string
     if ($s['admin']) $h .= '<a class="rol rol-admin" href="admin.php" title="Estás como administrador. Ir al panel"><i></i><span>Admin</span></a>';
     if ($c = accesoSesion($pdo)) $h .= '<a class="rol rol-club" href="clubes.php" title="' . $e('Estás como club: ' . $c['nombre'] . ' (' . $c['responsable'] . '). Ir al panel del club') . '"><i></i><b>Club</b><span>· ' . $e($c['nombre']) . '</span></a>';
     $gestion = $h !== '';
-    $h .= '<a class="rol rol-jug" href="index.php#tus" title="Estás como jugador. Ver tus partidos" hidden><i></i><b>Jugador</b><span></span></a>';
+    $h .= '<a class="rol rol-jug" href="index.php#tus" title="Estás como jugador. Ver tus partidos" hidden><i></i><b>Jugador</b><span data-n></span></a>';
     if (!$gestion) $h .= '<a class="rol rol-acc" href="clubes.php" title="Para clubes: entrá para publicar partidos"><span>Acceso Club</span></a>';
     return $h;
 }
 
 /**
- * Completa la etiqueta "Jugador · <nombre>" con el perfil guardado en este celular (pd_yo) y oculta "Acceso Club".
- * Se incluye una vez por página, después del encabezado. window.pintarRolJug() la repinta si el perfil cambia.
+ * Completa "Jugador · <nombre>" (etiqueta del encabezado y fila del menú ☰) con el perfil guardado en este celular (pd_yo)
+ * y oculta "Acceso Club". Se incluye una vez por página, después del encabezado y del menú. window.pintarRolJug() repinta.
+ * En el menú ([data-full]) va el nombre completo; en la etiqueta, solo el primero.
  */
 function rolJugadorJs(): string
 {
     return "<script>window.pintarRolJug=()=>{let y={};try{y=JSON.parse(localStorage.getItem('pd_yo')||'{}')||{}}catch{}"
-        . "const n=String(y.n||'').trim();document.querySelectorAll('.rol-jug').forEach(a=>{a.hidden=!n;a.querySelector('span').textContent=n?'· '+n.split(/\\s+/)[0]:'';"
+        . "const n=String(y.n||'').trim();document.querySelectorAll('.rol-jug').forEach(a=>{a.hidden=!n;"
+        . "a.querySelector('[data-n]').textContent=n?'· '+(a.hasAttribute('data-full')?n:n.split(/\\s+/)[0]):'';"
         . "a.title=n?'Estás como jugador: '+n+'. Ver tus partidos':''});document.querySelectorAll('.rol-acc').forEach(a=>a.hidden=!!n)};pintarRolJug();</script>";
+}
+
+/** Botón ☰ del encabezado (solo se ve en el celular; abre menuMovilHtml) */
+function menuBtnHtml(): string
+{
+    return '<button type="button" class="menu-btn" data-menu aria-haspopup="dialog" aria-controls="menuMovil" aria-label="Abrir menú">'
+        . '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>';
+}
+
+/**
+ * Menú ☰ del celular: en pantallas chicas reemplaza las etiquetas de rol y ciudad del encabezado, que no entran.
+ * Muestra la ciudad completa (aunque sea larga), cómo estás navegando (Admin / Club / Jugador / Soy club) y extras de la página.
+ * Se incluye una vez por página, antes de rolJugadorJs(). $extra: filas ya escapadas (<a class="mm-i">…</a>).
+ * Lee la sesión que ya leyó rolHtml() al principio de la página (queda guardada), así que se puede llamar al final.
+ */
+function menuMovilHtml(PDO $pdo, ?string $ciudad, string $extra = ''): string
+{
+    $s = sesionGestion(); $c = accesoSesion($pdo); $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+    $fila = fn(string $cls, string $href, string $tit, string $sub, string $attr = '') =>
+        '<a class="mm-i ' . $cls . '" href="' . $href . '"' . $attr . '><i></i><span class="mm-tx"><b>' . $tit . '</b><small>' . $sub . '</small></span></a>';
+    $pin = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+    $h = '<dialog class="mm" id="menuMovil" aria-label="Menú"><div class="mm-top"><span>Menú</span>'
+        . '<button type="button" class="mm-x" data-menu-cerrar aria-label="Cerrar menú"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
+        . '<p class="mm-k">Tu ciudad</p>'
+        . '<a class="mm-i mm-city" href="index.php?elegir=1">' . $pin . '<span class="mm-tx"><b>' . ($ciudad !== null && $ciudad !== '' ? $e($ciudad) : 'Elegí tu ciudad') . '</b></span><em>Cambiar</em></a>'
+        . '<p class="mm-k">Estás como</p>';
+    if ($s['admin']) $h .= $fila('rol-admin', 'admin.php', 'Admin', 'Ir al panel de administración');
+    if ($c) $h .= $fila('rol-club', 'clubes.php', 'Club · ' . $e($c['nombre']), 'Ir al panel del club');
+    $h .= $fila('rol-jug', 'index.php#tus', 'Jugador <span data-n></span>', 'Ver tus partidos', ' data-full hidden');
+    // Sin sesión ni perfil de jugador: visitante (se oculta cuando aparece "Jugador")
+    if (!$s['admin'] && !$c) $h .= '<div class="mm-i rol-acc"><i></i><span class="mm-tx"><b>Visitante</b><small>Cuando publiques o te sumes a un partido, figurás como jugador</small></span></div>';
+    if (!$c) $h .= '<p class="mm-k">¿Sos un club?</p>' . $fila('mm-club', 'clubes.php', 'Entrar como club', 'Publicá partidos a los que les falta gente');
+    return $h . $extra . '</dialog>'
+        . "<script>{const d=document.getElementById('menuMovil');document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>d.showModal()));"
+        . "d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-menu-cerrar]'))d.close()});"
+        . "matchMedia('(min-width:641px)').addEventListener('change',m=>{if(m.matches&&d.open)d.close()})}</script>";
 }
 
 /**

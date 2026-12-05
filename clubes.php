@@ -78,13 +78,13 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
 <?= ogHtml('Me falta gente — ' . MARCA, 'Para clubes: publicá los partidos y americanitos a los que les falta gente, compartí el link y elegí a quién sumar.', urlBase() . 'clubes.php') ?><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="partidos.css?v=10">
-<link rel="stylesheet" href="app.css?v=17"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="partidos.css?v=11">
+<link rel="stylesheet" href="app.css?v=18"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
 <div class="bar"><div class="in">
   <a href="<?= $e($tablero) ?>" aria-label="Ir al tablero de ESTOY padel"><?php if (LOGO_URL !== ''): ?><img src="<?= $e(LOGO_URL) ?>" alt="ESTOY padel"><?php else: ?><b>ESTOY padel<sup>®</sup></b><?php endif; ?></a>
-  <div><?= rolHtml($pdo) ?><?php if ($club): ?><a class="pill" href="clubes.php?salir=1">Salir</a><?php endif; ?></div>
+  <div><?= rolHtml($pdo) ?><?php if ($club): ?><a class="pill" href="clubes.php?salir=1">Salir</a><?php endif; ?><?= menuBtnHtml() ?></div>
 </div></div>
 <main>
 <?php if (!$club): ?>
@@ -132,6 +132,6 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
   <a class="sec" href="club/<?= $e($club['slug']) ?>">Ver la página del club</a>
 <?php endif; ?>
 </main>
-<?= tabbarHtml($tablero, 'ptds') ?><?= rolJugadorJs() ?>
+<?= tabbarHtml($tablero, 'ptds') ?><?= menuMovilHtml($pdo, $club['ciudad_nombre'] ?? ($ciudadSlug !== '' ? (resolverCiudad($pdo, $ciudadSlug, false)['nombre'] ?? null) : null), $club ? '<p class="mm-k">Tu sesión</p><a class="mm-i mm-salir" href="clubes.php?salir=1"><i></i><span class="mm-tx"><b>Salir</b><small>Cerrar la sesión del club en este celular</small></span></a>' : '') ?><?= rolJugadorJs() ?>
 </body>
 </html>

@@ -543,13 +543,13 @@ input.txt{width:100%;background:var(--fill);border:0;border-radius:14px;color:va
 .rol-jug{color:#5ac8fa;background:#5ac8fa14;border-color:#5ac8fa55}.rol-jug:hover{color:#8ad9ff;border-color:#5ac8fa}
 .rol b{font-weight:800}.rol b+span{font-weight:600}
 .rol[hidden]{display:none}
-@media (max-width:640px){.rol{font-size:12px;padding:5px 9px;min-height:32px}.rol span{max-width:76px}.rol-jug span{display:none}}   /* en el celu alcanza con "Jugador": la ciudad no se corta *//* Inicio en el celular: limpio, la ciudad manda. Sin "Paso 1 de 2" ni "Acceso Club" (los clubes entran por "Soy club").
-   Si ya entraste como club, admin o jugador, ese indicador sí se ve. Selectores reforzados porque app.css carga después. */
+@media (max-width:640px){.rol{font-size:12px;padding:5px 9px;min-height:32px}.rol span{max-width:76px}}
+/* Celular: encabezado limpio (logo + ☰; rol y ciudad van al menú, ver app.css). En el inicio, sin "Paso 1 de 2".
+   "Me falta gente" junto al título de partidos tampoco: los clubes entran por el menú o por "Soy club". */
 @media (max-width:640px){
   .wiz-hola .wiz-k{display:none}
   .wiz-hola h1{margin-top:0}
-  .wiz-pills .rol-acc{display:none}
-  .wiz-pills .wiz-city span{max-width:180px}
+  .ptds-h a{display:none}
 }
 .city-top{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ball);background:#ffc10714;border:1px solid #ffc10733;border-radius:999px;padding:7px 12px;min-height:36px;text-decoration:none;white-space:nowrap}
 .city-top span{max-width:160px;overflow:hidden;text-overflow:ellipsis}
@@ -558,7 +558,6 @@ input.txt{width:100%;background:var(--fill);border:0;border-radius:14px;color:va
 .how{border:0;background:none;color:var(--soft);font-size:15px;font-weight:500;padding:8px 2px;text-decoration:underline;text-decoration-color:#ffc10766;text-underline-offset:4px}
 .how:hover{color:var(--ball)}
 @media (max-width:640px){.bar-r{gap:8px}.city-top{font-size:13px;padding:6px 10px}.city-top span{max-width:120px}.logo-img{max-width:150px}.how .how-t{display:none}.how{width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:999px;text-decoration:none;display:inline-grid;place-items:center}.how:before{content:"?";font-weight:700;font-size:16px;color:var(--ball)}}
-@media (max-width:400px){.bar-r{gap:6px}.city-top .chev,.bar-r .rol-jug i,.wiz-pills .rol-jug i{display:none}.bar-r .city-top,.bar-r .rol{padding-left:8px;padding-right:8px}.bar-r .city-top{font-size:12.5px}}   /* celus angostos: la flechita cede lugar al nombre de la ciudad */
 .faq{border:0;border-radius:24px;padding:0;background:var(--solid);color:var(--ink);width:min(94vw,620px);max-height:88dvh;box-shadow:0 30px 80px #000c,inset 0 0 0 1px var(--line)}
 .faq::backdrop{background:#000a;backdrop-filter:blur(6px)}
 .faq-head{position:sticky;top:0;background:var(--solid);display:flex;align-items:center;justify-content:space-between;padding:20px 22px 14px;border-bottom:1px solid var(--line);z-index:1}
@@ -661,7 +660,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
    "(opcional)" conserva su gris. */
 .box .lab{color:var(--amarillo);font-size:16px}
 </style>
-<link rel="stylesheet" href="app.css?v=17"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=18"><?= fotoHeaderCss() ?>
 <!-- CSS fijo de Tailwind (reset + utilidades usadas) y spinner. Va último, como lo inyectaba el CDN. -->
 <link rel="stylesheet" href="tw.css?v=2">
 </head>
@@ -672,7 +671,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
     <svg class="wiz-topo" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3"><path d="M-20 70c60-30 120 20 180-5s110-60 260-10"/><path d="M-20 110c70-25 115 25 185 0s120-55 255-8"/><path d="M-20 150c60-20 130 30 190 5s120-50 250-5"/><path d="M-20 190c80-30 120 30 200 4s110-40 240 0"/><path d="M-20 230c70-20 140 25 200 0s120-35 240 6"/><path d="M270 30c30 10 50 40 30 70s-70 20-75-10 15-68 45-60z"/></g></svg>
     <div class="wiz-bar">
       <span class="wiz-logo"><?php if (LOGO_URL !== ''): ?><img src="<?= htmlspecialchars(LOGO_URL, ENT_QUOTES, 'UTF-8') ?>" alt="ESTOY padel"><?php else: ?><?= marcaHtml() ?><?php endif; ?></span>
-      <div class="wiz-pills"><?= $rolTop ?><a class="wiz-city" href="?elegir=1" title="Cambiar de ciudad"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span><?= $ciudad ?></span></a></div>
+      <div class="wiz-pills"><?= $rolTop ?><a class="wiz-city" href="?elegir=1" title="Cambiar de ciudad"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span><?= $ciudad ?></span></a><?= menuBtnHtml() ?></div>
     </div>
     <div class="wiz-hola" id="wizHola"><span class="wiz-k" id="wizK">Paso 1 de 2</span><h1 id="wizT">¿Qué querés hacer?</h1></div>
   </div>
@@ -698,7 +697,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 </script>
 <div class="bar"><div class="wrap">
   <?php if (LOGO_URL !== ''): ?><div class="logo"><img class="logo-img" src="<?= htmlspecialchars(LOGO_URL, ENT_QUOTES, 'UTF-8') ?>" alt="ESTOY padel"></div><?php else: ?><div class="logo"><svg width="26" height="26" viewBox="0 0 42 42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc107"/><stop offset="1" stop-color="#ffb300"/></linearGradient></defs><circle cx="21" cy="21" r="19" fill="url(#lg)"/><path d="M7 13c8 4 8 12 0 16M35 13c-8 4-8 12 0 16" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span class="brand">ESTOY <b>padel<sup>®</sup></b></span></div><?php endif; ?>
-  <div class="bar-r"><?= $rolTop ?><a class="city-top" href="?elegir=1" title="Cambiar de ciudad"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span><?= $ciudad ?></span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a><?php if (MOSTRAR_COMO_FUNC): ?><button class="how" id="howBtn" aria-label="¿Cómo funciona?"><span class="how-t">¿Cómo funciona?</span></button><?php endif; ?><button class="pub-top grad" id="pubTop">Quiero jugar</button></div>
+  <div class="bar-r"><?= $rolTop ?><a class="city-top" href="?elegir=1" title="Cambiar de ciudad"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span><?= $ciudad ?></span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a><?php if (MOSTRAR_COMO_FUNC): ?><button class="how" id="howBtn" aria-label="¿Cómo funciona?"><span class="how-t">¿Cómo funciona?</span></button><?php endif; ?><button class="pub-top grad" id="pubTop">Quiero jugar</button><?= menuBtnHtml() ?></div>
 </div></div>
 
 <header>
@@ -779,7 +778,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 </footer>
 <?php endif; ?>
 
-<?= tabbarHtml() ?><?= rolJugadorJs() ?>
+<?= tabbarHtml() ?><?= menuMovilHtml($pdo, (string) $ciudadActual['nombre']) ?><?= rolJugadorJs() ?>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="stTitle">
   <div class="box" id="box"></div>
@@ -1147,7 +1146,7 @@ $('dlgTus').addEventListener('click', async e => {
   }
 });
 // La etiqueta "Jugador · <nombre>" del encabezado abre Tus partidos sin recargar
-document.addEventListener('click', e => { const a = e.target.closest('.rol-jug'); if (a) { e.preventDefault(); if (!wiz.hidden) { guardarDia(st.dia); cerrarInicio(); } abrirTus(); } });
+document.addEventListener('click', e => { const a = e.target.closest('.rol-jug'); if (a) { e.preventDefault(); $('menuMovil')?.close(); if (!wiz.hidden) { guardarDia(st.dia); cerrarInicio(); } abrirTus(); } });
 
 function renderHours(){
   const lista = HOURS.filter(f => !past(st.dia, f));

@@ -294,3 +294,33 @@ body.pg .demo{background:#141414;border-color:#ffd23f66}
 @keyframes entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes sale{to{opacity:0;transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.wiz,.onb,.wiz-paso{animation:none}.onb-track{scroll-behavior:auto}}
+
+/* ---- Menú ☰ del celular (menuBtnHtml / menuMovilHtml en lib-partidos.php) ----
+   En pantallas chicas el encabezado queda limpio: logo + ☰. Las etiquetas de rol y la ciudad pasan al menú. */
+.menu-btn{display:none}
+@media (max-width:640px){
+  .menu-btn{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border-radius:13px;border:0;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff24;color:#fff;cursor:pointer}
+  .menu-btn:active{background:#ffffff24}
+  .bar-r .rol,.bar-r .city-top,.wiz-pills .rol,.wiz-pills .wiz-city,.bar .in>div>.rol,.bar .in>div>.pill{display:none}
+}
+.mm{border:0;padding:0 0 calc(18px + env(safe-area-inset-bottom));margin:0 0 auto;width:100%;max-width:100%;max-height:92dvh;
+  border-radius:0 0 26px 26px;background:var(--solid);color:#fff;box-shadow:0 18px 50px #000a;animation:mmEntra .2s ease-out}
+.mm::backdrop{background:#000a;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.mm-top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 4px 20px;min-height:56px;font-size:17px;font-weight:700}
+.mm-x{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:13px;background:#ffffff12;color:#fff;cursor:pointer}
+.mm-k{margin:14px 20px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffffff80}
+.mm-i{display:flex;align-items:center;gap:12px;margin:0 12px;padding:12px 10px;border-radius:14px;color:#fff;text-decoration:none;min-height:56px}
+a.mm-i:active{background:#ffffff12}
+.mm-i[hidden]{display:none}
+.mm-i>i{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none;margin:0 4px}
+.mm-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mm-tx b{font-size:16px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.mm-tx small{font-size:13px;color:#ffffffa6;line-height:1.35}
+.mm-city{color:var(--amarillo)}
+.mm-city .mm-tx b{font-size:18px}
+.mm-city em{font-style:normal;font-size:14px;font-weight:600;color:#fff;background:#ffffff14;border-radius:999px;padding:7px 12px;flex:none}
+.mm-i.rol-admin{color:#ff7a3d}.mm-i.rol-club{color:#8ee04a}.mm-i.rol-jug{color:#5ac8fa}.mm-i.rol-acc{color:#ffffffb3}.mm-i.mm-club{color:var(--limaV)}
+.mm-i.rol-admin b,.mm-i.rol-club b,.mm-i.rol-jug b{color:inherit}
+.mm-i.mm-salir{color:#ff6b5f}
+@keyframes mmEntra{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.mm{animation:none}}

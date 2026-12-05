@@ -97,13 +97,13 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="partidos.css?v=10">
-<link rel="stylesheet" href="app.css?v=17"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="partidos.css?v=11">
+<link rel="stylesheet" href="app.css?v=18"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
 <div class="bar"><div class="in">
   <a href="<?= $e($tablero) ?>" aria-label="Ir al tablero de ESTOY padel"><?php if (LOGO_URL !== ''): ?><img src="<?= $e(LOGO_URL) ?>" alt="ESTOY padel"><?php else: ?><b>ESTOY padel<sup>®</sup></b><?php endif; ?></a>
-  <div><?= $rolTop ?><?php if ($ciudad): ?><a class="pill" href="<?= $e($tablero) ?>"><?= $e($ciudad['nombre']) ?></a><?php endif; ?></div>
+  <div><?= $rolTop ?><?php if ($ciudad): ?><a class="pill" href="<?= $e($tablero) ?>"><?= $e($ciudad['nombre']) ?></a><?php endif; ?><?= menuBtnHtml() ?></div>
 </div></div>
 <main>
 <?php if ($ciudad && (int) $ciudad['demo'] === 1): ?>
@@ -239,7 +239,7 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
   <a class="sec" href="<?= $e($tablero) ?>">Ver más partidos y jugadores<?= $ciudad ? ' en ' . $e($ciudad['nombre']) : '' ?></a>
 </main>
 <div class="toast" id="toast" role="status"></div>
-<?= tabbarHtml($tablero, 'ptds') ?><?= rolJugadorJs() ?>
+<?= tabbarHtml($tablero, 'ptds') ?><?= menuMovilHtml($pdo, $ciudad['nombre'] ?? null) ?><?= rolJugadorJs() ?>
 
 <script>
 {

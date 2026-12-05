@@ -46,13 +46,13 @@ $desc    = $club ? ($total ? "{$total} partido" . ($total > 1 ? 's buscan' : ' b
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="partidos.css?v=10">
-<link rel="stylesheet" href="app.css?v=17"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="partidos.css?v=11">
+<link rel="stylesheet" href="app.css?v=18"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
 <div class="bar"><div class="in">
   <a href="<?= $e($tablero) ?>" aria-label="Ir al tablero de ESTOY padel"><?php if (LOGO_URL !== ''): ?><img src="<?= $e(LOGO_URL) ?>" alt="ESTOY padel"><?php else: ?><b>ESTOY padel<sup>®</sup></b><?php endif; ?></a>
-  <div><?= $rolTop ?><?php if ($club): ?><a class="pill" href="<?= $e($tablero) ?>"><?= $e($club['ciudad_nombre']) ?></a><?php endif; ?></div>
+  <div><?= $rolTop ?><?php if ($club): ?><a class="pill" href="<?= $e($tablero) ?>"><?= $e($club['ciudad_nombre']) ?></a><?php endif; ?><?= menuBtnHtml() ?></div>
 </div></div>
 <main>
 <?php if (!$club): ?>
@@ -80,6 +80,6 @@ $desc    = $club ? ($total ? "{$total} partido" . ($total > 1 ? 's buscan' : ' b
   <a class="sec" href="<?= $e($tablero) ?>">Ver todos los jugadores disponibles</a>
   <?php if ($club): ?><p style="text-align:center;margin:0"><a class="lnk" href="clubes.php">¿Sos de <?= $e($club['nombre']) ?>? Entrá para publicar partidos</a></p><?php endif; ?>
 </main>
-<?= tabbarHtml($tablero, 'ptds') ?><?= rolJugadorJs() ?>
+<?= tabbarHtml($tablero, 'ptds') ?><?= menuMovilHtml($pdo, $club['ciudad_nombre'] ?? null) ?><?= rolJugadorJs() ?>
 </body>
 </html>
