@@ -2,7 +2,7 @@
 
 ## Stack y entorno
 - **Backend**: PHP 8.2+ con PDO (SQLite por defecto; MySQL como alternativa).
-- **Frontend**: HTML5 semántico, CSS propio (`app.css`, `partidos.css`) + Tailwind CDN solo en `index.php`, JavaScript vanilla (`fetch`).
+- **Frontend**: HTML5 semántico, CSS propio (`app.css`, `partidos.css`, `<style>` de `index.php`) + `tw.css` (Tailwind fijo, solo en `index.php`), JavaScript vanilla (`fetch`). Sin CDN de Tailwind ni DaisyUI: pesaban ~230 KB y frenaban el celular.
 - **Entorno local**: XAMPP Apache en `http://localhost/padel-disponible/` (opcionalmente expuesto con Cloudflare Tunnel; ver `config.php`).
 - **Producción**: Hostinger. Sin build step: se suben los archivos tal cual.
 - **Base de datos**: `data/padel.sqlite` creado automáticamente al primer acceso. El esquema y las migraciones viven en `db.php`.
@@ -25,7 +25,8 @@ padel-disponible/
 ├── clubes.php         # Login/panel de clubes ("Me falta gente")
 ├── admin.php          # Panel admin: ajustes, logo, banners, ciudades, clubes, moderación
 ├── seed.php           # Datos de ejemplo (solo localhost)
-├── app.css, partidos.css, img/, *.png, og-*.jpg|png
+├── app.css, partidos.css, tw.css, img/, *.png, og-*.jpg|png
+├── robots.txt, llms.txt, sitemap.php  # Buscadores e IA (/sitemap.xml → sitemap.php vía .htaccess)
 ├── data/              # .htaccess deny all · padel.sqlite · accesos.key (llave AES) — fuera de git
 ├── uploads/           # Imágenes subidas desde admin; .htaccess bloquea ejecutar scripts — fuera de git
 └── RESPALDO/          # Copias viejas, backups de base y zips de subida; .htaccess deny all — fuera de git
@@ -54,7 +55,11 @@ padel-disponible/
 ## Convenciones de código
 - PHP: tipos estrictos (`declare(strict_types=1)`), `camelCase` variables, `snake_case` columnas BD.
 - JS: `const`/`let`, arrow functions, sin `var`.
-- CSS: Tailwind utility-first; evitar `<style>` bloques largos.
+- CSS: clases propias en el CSS del proyecto. Si se agregan clases de Tailwind en `index.php`/`onboarding.php`, regenerar `tw.css`:
+  1. Bajar el CLI standalone oficial v3.4.17 (`tailwindcss-windows-x64.exe` de github.com/tailwindlabs/tailwindcss/releases) fuera del proyecto y verificar su sha256.
+  2. Config con `content: ["index.php", "onboarding.php"]`, entrada `@tailwind base; @tailwind components; @tailwind utilities;`, salida `--minify`.
+  3. Reemplazar la parte de Tailwind en `tw.css` conservando el encabezado y, al final, el spinner `.loading` y las bases `:where(.hero)`/`:where(.card)`. Subir `?v=` en el `<link>`.
+  - `tw.css` va **último** en el `<head>` (como lo inyectaba el CDN): no moverlo sin comparar estilos.
 - Fechas: siempre UTC internamente; mostrar en zona local del browser.
 - IDs de API: enteros autoincrement; nunca exponer rutas de disco.
 

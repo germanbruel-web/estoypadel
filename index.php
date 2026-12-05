@@ -146,9 +146,6 @@ $heroImg = HERO_IMG !== '' ? htmlspecialchars(HERO_IMG, ENT_QUOTES, 'UTF-8') : '
 <?= ogHtml(MARCA . ' — ' . $ciudadActual['nombre'], OG_DESC, urlBase() . 'index.php?c=' . rawurlencode((string) $ciudadActual['slug'])) ?><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- DaisyUI + Tailwind por CDN (sin build) -->
-<link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
 <style>
 :root{color-scheme:dark;
   /* Paleta germanbruel.com.ar: negro, gris carbón y amarillo dorado */
@@ -616,6 +613,8 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 .opt[aria-pressed=false],.box .chip[aria-pressed=false]{box-shadow:inset 0 0 0 1px #ffffff1a}
 </style>
 <link rel="stylesheet" href="app.css?v=17"><?= fotoHeaderCss() ?>
+<!-- CSS fijo de Tailwind (reset + utilidades usadas) y spinner. Va último, como lo inyectaba el CDN. -->
+<link rel="stylesheet" href="tw.css?v=2">
 </head>
 <body<?= ($bannersPorUbic['lateral_izq'] || $bannersPorUbic['lateral_der']) ? ' class="con-laterales"' : '' ?>>
 <?php require __DIR__ . '/onboarding.php'; ?>
