@@ -32,6 +32,14 @@ padel-disponible/
 └── RESPALDO/          # Copias viejas, backups de base y zips de subida; .htaccess deny all — fuera de git
 ```
 
+## REGLA DE ORO — Human in the loop al publicar (commit / push / deploy)
+**Nunca publicar nada sin confirmación explícita de German en ese mismo momento.** Push a `main` = producción.
+Antes de cualquier `git commit`, `git push` o deploy a Hostinger, SIEMPRE:
+1. Explicar en breve qué se hizo (qué cambió y en qué archivos).
+2. Preguntar si ya lo probó en local (`http://localhost/padel-disponible/`) o si quiere que lo pruebe yo.
+3. Preguntar si quiere publicarlo, y esperar un "sí" claro.
+Una aprobación vale para ese cambio solo: el siguiente se vuelve a preguntar.
+
 ## Reglas de seguridad — SIEMPRE
 - Usar **prepared statements** en todas las consultas PDO; nunca interpolar input en SQL.
 - Escapar toda salida HTML con `htmlspecialchars($val, ENT_QUOTES, 'UTF-8')`.
@@ -51,7 +59,7 @@ padel-disponible/
 - Pedir confirmación antes de **borrar** archivos o modificar `config.php` y `db.php`.
 - Mantener el bundle liviano: sin npm, sin frameworks JS, sin composer salvo necesidad real.
 - Git: repo propio en esta carpeta (rama `main`). Commits atómicos con mensaje descriptivo; usar git en vez de copias `-backup`.
-- Push a `main` = deploy a producción: no pushear sin haber probado en local.
+- Push a `main` = deploy a producción: ver **REGLA DE ORO** arriba.
 
 ## Convenciones de código
 - PHP: tipos estrictos (`declare(strict_types=1)`), `camelCase` variables, `snake_case` columnas BD.
