@@ -7,4 +7,16 @@
     RewriteRule ^p/([0-9]+)(-[a-z0-9-]*)?/?$ partido.php?id=$1 [L,QSA]
     RewriteRule ^club/([a-z0-9-]+)/?$ club.php?s=$1 [L,QSA]
     RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
+    # Archivos internos que llegan con el deploy desde git: no se sirven por web.
+    # Todo lo que empieza con punto (.git*, .claude/…), salvo .well-known (certificados SSL).
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 </IfModule>
+
+# Documentación interna (CLAUDE.md, README…): también sin mod_rewrite.
+<FilesMatch "\.md$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

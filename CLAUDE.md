@@ -4,7 +4,7 @@
 - **Backend**: PHP 8.2+ con PDO (SQLite por defecto; MySQL como alternativa).
 - **Frontend**: HTML5 semántico, CSS propio (`app.css`, `partidos.css`, `<style>` de `index.php`) + `tw.css` (Tailwind fijo, solo en `index.php`), JavaScript vanilla (`fetch`). Sin CDN de Tailwind ni DaisyUI: pesaban ~230 KB y frenaban el celular.
 - **Entorno local**: XAMPP Apache en `http://localhost/padel-disponible/` (opcionalmente expuesto con Cloudflare Tunnel; ver `config.php`).
-- **Producción**: Hostinger. Sin build step: se suben los archivos tal cual.
+- **Producción**: Hostinger (`estoypadel.com.ar`). Sin build step. Auto-deploy desde GitHub (`germanbruel-web/estoypadel`, rama `main`): **cada push a `main` publica en producción al instante**. Probar en local antes de pushear. `data/` y `uploads/` viven solo en el servidor y el deploy no los toca.
 - **Base de datos**: `data/padel.sqlite` creado automáticamente al primer acceso. El esquema y las migraciones viven en `db.php`.
 - **Marca visible**: "ESTOY padel" (el proyecto/carpeta se llama padel-disponible).
 
@@ -12,7 +12,7 @@
 ```
 padel-disponible/
 ├── CLAUDE.md
-├── .htaccess          # Links cortos: /p/<id>-... → partido.php, /club/<slug> → club.php
+├── .htaccess          # Links cortos: /p/<id>-... → partido.php, /club/<slug> → club.php · bloquea .md y archivos/carpetas con punto
 ├── config.php         # Constantes globales; la mayoría se lee de la tabla `ajustes` (editable en admin)
 ├── db.php             # Conexión PDO + creación/migración de esquema (disponibilidades, partidos, clubes, ciudades, banners, estadísticas…)
 ├── lib-partidos.php   # Lógica compartida: partidos que buscan jugador, clubes, ciudades, roles, cifrado de accesos
@@ -51,6 +51,7 @@ padel-disponible/
 - Pedir confirmación antes de **borrar** archivos o modificar `config.php` y `db.php`.
 - Mantener el bundle liviano: sin npm, sin frameworks JS, sin composer salvo necesidad real.
 - Git: repo propio en esta carpeta (rama `main`). Commits atómicos con mensaje descriptivo; usar git en vez de copias `-backup`.
+- Push a `main` = deploy a producción: no pushear sin haber probado en local.
 
 ## Convenciones de código
 - PHP: tipos estrictos (`declare(strict_types=1)`), `camelCase` variables, `snake_case` columnas BD.
