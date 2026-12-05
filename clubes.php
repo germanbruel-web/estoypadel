@@ -104,6 +104,7 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
   <section class="box tip">
     <h2 style="font-size:17px">¿Tenés un club y no tenés usuario?</h2>
     <p class="sub" style="color:var(--soft2)">Pedíselo al administrador de <?= marcaHtml() ?>. Es gratis: te da el usuario y la contraseña para publicar los partidos de tu club.</p>
+    <p class="sub" style="color:var(--soft2);margin-top:10px">Escribile a Germán Brüel:<br><a href="mailto:marketing.tresarroyos@gmail.com?subject=Quiero%20un%20usuario%20para%20mi%20club" style="color:var(--limaV);font-weight:700;overflow-wrap:anywhere">marketing.tresarroyos@gmail.com</a></p>
   </section>
   <a class="sec" href="<?= $e($tablero) ?>">Soy jugador: quiero jugar</a>
 

@@ -749,13 +749,13 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 </main>
 
 <?php if ($hayLaterales): ?>
-<aside class="rail rail-l" aria-label="Auspiciantes"><?php foreach ($bannersPorUbic['lateral_izq'] as $b) echo bannerHtml($b); ?></aside>
-<aside class="rail rail-r" aria-label="Auspiciantes"><?php foreach ($bannersPorUbic['lateral_der'] as $b) echo bannerHtml($b); ?></aside>
+<aside class="rail rail-l" aria-label="Empresas adheridas"><?php foreach ($bannersPorUbic['lateral_izq'] as $b) echo bannerHtml($b); ?></aside>
+<aside class="rail rail-r" aria-label="Empresas adheridas"><?php foreach ($bannersPorUbic['lateral_der'] as $b) echo bannerHtml($b); ?></aside>
 <?php endif; ?>
 <?php if ($hayBanners): ?>
-<footer class="sponsors" aria-label="Auspiciantes">
+<footer class="sponsors" aria-label="Empresas adheridas">
   <div class="wrap">
-    <p class="sp-lab">Auspician</p>
+    <p class="sp-lab">Empresas adheridas</p>
     <?php if ($bannersPorUbic['footer']): ?>
     <div class="sp-full"><?php foreach ($bannersPorUbic['footer'] as $b) echo bannerHtml($b); ?></div>
     <?php endif; ?>
@@ -768,9 +768,9 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
     </div>
     <?php endif; ?>
     <?php if ($hayLaterales): $lats = array_merge($bannersPorUbic['lateral_izq'], $bannersPorUbic['lateral_der']); ?>
-    <div class="latm" id="latm" aria-label="Auspiciantes">
+    <div class="latm" id="latm" aria-label="Empresas adheridas">
       <div class="latm-t" id="latmT"><?php foreach ($lats as $b) echo lateralMovilHtml($b); ?></div>
-      <?php if (count($lats) > 1): ?><div class="latm-dots" id="latmDots"><?php foreach ($lats as $i => $b): ?><button type="button" aria-label="Auspiciante <?= $i + 1 ?>"<?= $i === 0 ? ' class="on"' : '' ?>></button><?php endforeach; ?></div><?php endif; ?>
+      <?php if (count($lats) > 1): ?><div class="latm-dots" id="latmDots"><?php foreach ($lats as $i => $b): ?><button type="button" aria-label="Empresa <?= $i + 1 ?>"<?= $i === 0 ? ' class="on"' : '' ?>></button><?php endforeach; ?></div><?php endif; ?>
     </div>
     <?php endif; ?>
   </div>
