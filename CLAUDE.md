@@ -72,6 +72,13 @@ Una aprobación vale para ese cambio solo: el siguiente se vuelve a preguntar.
 - Fechas: siempre UTC internamente; mostrar en zona local del browser.
 - IDs de API: enteros autoincrement; nunca exponer rutas de disco.
 
+## Reglas de producto (decididas por German)
+- **Partidos de club = hora fija.** Un partido publicado por un club ya está armado: quien se suma va a esa hora. No hay opción "Otra hora" en `partido.php` y `partidoSumarme()` (lib-partidos.php) ignora cualquier `hora` que llegue (`hora_propuesta` siempre NULL; la columna queda solo por datos viejos). No volver a agregar propuesta de horario.
+- **Contactar jugadores** (`handleContact` en api.php): límite diario de jugadores distintos (`LIMITE_CONTACTOS`, editable en admin; 10 por defecto), contado por celular, por dispositivo y por conexión (el triple). Repetir el mismo jugador el mismo día no suma. Clubes con acceso especial tienen su propio límite.
+- **Celular**: encabezado = logo + menú ☰ (`menuMovilHtml`); barra de abajo solo íconos con "Quiero jugar" como pelota verde lima (`tabbarHtml`).
+- **Jugadores disponibles sin nadie**: tarjetas skeleton, sin texto; con filtros, solo "Quitar filtros".
+- **Logos de abajo**: se titulan "Empresas adheridas" (no "Auspician").
+
 ## Extensibilidad prevista
 - Agregar club o ciudad: desde `admin.php` (tablas `clubes`, `club_accesos`, `ciudades`).
 - Agregar categoría: editar `$categorias` en `config.php`.
