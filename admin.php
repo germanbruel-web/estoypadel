@@ -1357,7 +1357,7 @@ tr.editar.abierto{display:table-row}
         <?php foreach ($log as $c): ?>
           <tr><td><?= h(date('d/m H:i', strtotime($c['creado_en']))) ?></td>
               <td><?= h($c['nombre']) ?><?= $etiqueta($c['celular']) ?><br><small style="color:#8e8e93"><?= h($c['celular']) ?></small></td>
-              <td><?= h($c['aviso_nombre']) ?><?php if (!empty($c['oferta'])): ?><br><span class="tag" style="background:#ff7a1a22;color:#ff9a4d">Emergencia: <?= h(OFERTAS_EMERGENCIA[$c['oferta']] ?? $c['oferta']) ?></span><?php endif; ?></td>
+              <td><?= h($c['aviso_nombre']) ?></td>
               <td class="hide-sm"><code><?= h(substr($c['ip_hash'], 0, 6)) ?></code></td>
               <td class="hide-sm"><code><?= h($c['disp_hash'] ? substr($c['disp_hash'], 0, 6) : '—') ?></code></td>
               <td><?= $acciones($c) ?></td></tr>
@@ -1563,7 +1563,7 @@ tr.editar.abierto{display:table-row}
 
   <?php elseif ($tab === 'avisos'):
       $pdo->prepare("DELETE FROM disponibilidades WHERE expira_en < :a")->execute([':a' => date('Y-m-d H:i:s')]);
-      $avisos = $pdo->query("SELECT id, modalidad, nombre1, nombre2, categoria1, fecha_juego, franja, COALESCE(franja_hasta, franja) AS hasta, whatsapp, instagram, emergencia, foto, creado_en, ciudad_id FROM disponibilidades ORDER BY ciudad_id, fecha_juego, franja")->fetchAll(); ?>
+      $avisos = $pdo->query("SELECT id, modalidad, nombre1, nombre2, categoria1, fecha_juego, franja, COALESCE(franja_hasta, franja) AS hasta, whatsapp, instagram, foto, creado_en, ciudad_id FROM disponibilidades ORDER BY ciudad_id, fecha_juego, franja")->fetchAll(); ?>
     <div class="box">
       <h2>Avisos publicados (<?= count($avisos) ?>)</h2>
       <p class="sub">Eliminá los avisos falsos o que no cumplan las normas.</p>
@@ -1575,7 +1575,7 @@ tr.editar.abierto{display:table-row}
             <?php if (count($todasCiudades) > 1): ?><td><?= h($todasCiudades[$a['ciudad_id']] ?? '—') ?></td><?php endif; ?>
             <td><?= h(date('d/m', strtotime($a['fecha_juego']))) ?></td>
             <td><?= h($a['franja']) ?><?= $a['hasta'] !== $a['franja'] ? '–' . h($a['hasta']) : '' ?></td>
-            <td><?php if ($a['foto'] && preg_match('/^f-[a-f0-9]{32}\.(webp|jpg)$/', $a['foto'])): ?><a href="uploads/fotos/<?= h($a['foto']) ?>" target="_blank" rel="noopener" title="Ver foto"><img src="uploads/fotos/<?= h($a['foto']) ?>" alt="Foto" width="28" height="28" style="border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px"></a><?php endif; ?><?= h($a['nombre1']) ?><?= $a['nombre2'] ? ' y ' . h($a['nombre2']) : '' ?> <span class="tag"><?= h($a['categoria1']) ?></span><?php if ((int) $a['emergencia'] === 1): ?> <span class="tag" style="background:#ff7a1a22;color:#ff9a4d">Emergencias</span><?php endif; ?></td>
+            <td><?php if ($a['foto'] && preg_match('/^f-[a-f0-9]{32}\.(webp|jpg)$/', $a['foto'])): ?><a href="uploads/fotos/<?= h($a['foto']) ?>" target="_blank" rel="noopener" title="Ver foto"><img src="uploads/fotos/<?= h($a['foto']) ?>" alt="Foto" width="28" height="28" style="border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px"></a><?php endif; ?><?= h($a['nombre1']) ?><?= $a['nombre2'] ? ' y ' . h($a['nombre2']) : '' ?> <span class="tag"><?= h($a['categoria1']) ?></span></td>
             <td class="hide-sm"><?= h($a['whatsapp']) ?><?php if ($a['instagram']): ?><br><a class="hint" href="https://instagram.com/<?= h(rawurlencode($a['instagram'])) ?>" target="_blank" rel="noopener">@<?= h($a['instagram']) ?></a><?php endif; ?></td>
             <td><form method="post" onsubmit="return confirm('¿Eliminar este aviso?')"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="accion" value="aviso_borrar"><input type="hidden" name="tab" value="avisos"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn del sm">Eliminar</button></form></td>
           </tr>

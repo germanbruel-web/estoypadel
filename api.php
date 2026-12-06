@@ -272,7 +272,7 @@ function handleGet(): never
                 nombre2, categoria2, lado2,
                 dia, franja, COALESCE(franja_hasta, franja) AS franja_hasta,
                 (instagram IS NOT NULL AND instagram <> '') AS tiene_ig,
-                emergencia, foto, fecha_juego, creado_en
+                foto, fecha_juego, creado_en
               FROM disponibilidades
               {$where}
               ORDER BY fecha_juego ASC, franja ASC";
@@ -285,7 +285,6 @@ function handleGet(): never
     foreach ($rows as &$row) {
         $row['dia'] = ($row['fecha_juego'] === $hoy) ? 'hoy' : 'manana';
         $row['tiene_ig'] = (bool) $row['tiene_ig'];
-        $row['emergencia'] = (bool) $row['emergencia'];
         $row['foto'] = ($row['foto'] && preg_match(FOTO_PATRON, $row['foto'])) ? 'uploads/fotos/' . $row['foto'] : null;
         // pin_baja_hash NUNCA se devuelve. El WhatsApp y el Instagram tampoco: se piden con action=contact
     }
@@ -388,16 +387,6 @@ function handleCreate(array $body): never
     // Para hoy, el primer horario tiene que ser futuro
     if ($dia === 'hoy' && $franja <= date('H:i')) {
         json_err('Ese horario ya pasó para hoy.');
-    }
-
-    // ---- Jugador de emergencias (opcional, solo de a uno) ---
-    $emergencia = filter_var($body['emergencia'] ?? false, FILTER_VALIDATE_BOOLEAN);
-    if ($emergencia && $modalidad !== 'solo') {
-        json_err('Jugador de emergencias es solo para quien se suma solo.');
-    }
-    if ($emergencia && !filter_var($body['compromiso'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-        json_err('Para ser Jugador de emergencias tenés que comprometerte a llegar en ' . EMERGENCIA_LLEGADA_MIN
-            . ' minutos, ' . EMERGENCIA_MAXIMO_MIN . ' como máximo.');
     }
 
     // ---- Clubes: ya no se eligen (se juega en cualquier club).
@@ -503,13 +492,13 @@ function handleCreate(array $body): never
              nombre2, categoria2, lado2,
              dia, franja, franja_hasta, clubes_pref,
              whatsapp, instagram, nota, pin_baja_hash,
-             fecha_juego, expira_en, ciudad_id, emergencia, foto)
+             fecha_juego, expira_en, ciudad_id, foto)
         VALUES
             (:modalidad, :tipo, :estilo, :nombre1, :categoria1, :lado1,
              :nombre2, :categoria2, :lado2,
              :dia, :franja, :franja_hasta, :clubes_pref,
              :whatsapp, :instagram, :nota, :pin_baja_hash,
-             :fecha_juego, :expira_en, :ciudad_id, :emergencia, :foto)
+             :fecha_juego, :expira_en, :ciudad_id, :foto)
     ");
     $stmt->execute([
         ':modalidad'    => $modalidad,
@@ -532,7 +521,6 @@ function handleCreate(array $body): never
         ':fecha_juego'  => $fechaJuego,
         ':expira_en'    => $expiraEn,
         ':ciudad_id'    => (int) $ciudad['id'],
-        ':emergencia'   => $emergencia ? 1 : 0,
         ':foto'         => $foto,
     ]);
 
@@ -610,8 +598,7 @@ function handleContact(array $body): never
     }
 
     $stmt = $pdo->prepare(
-        "SELECT d.id, d.nombre1, d.whatsapp, d.instagram, d.ciudad_id, d.emergencia, d.fecha_juego,
-                COALESCE(d.franja_hasta, d.franja) AS hasta, c.nombre AS ciudad, COALESCE(c.demo, 0) AS demo
+        "SELECT d.id, d.nombre1, d.whatsapp, d.instagram, d.ciudad_id, c.nombre AS ciudad, COALESCE(c.demo, 0) AS demo
          FROM disponibilidades d LEFT JOIN ciudades c ON c.id = d.ciudad_id
          WHERE d.id = :id AND d.expira_en >= :ahora"
     );
@@ -619,21 +606,6 @@ function handleContact(array $body): never
     $aviso = $stmt->fetch();
     if (!$aviso) {
         json_err('Este aviso ya no está disponible.', 404);
-    }
-    // Llamada de emergencia: viene con una oferta (50% de la cancha o invitación).
-    // Sin oferta es un contacto común, también para quien se anotó como Jugador de emergencias.
-    $oferta = (string) ($body['oferta'] ?? '');
-    $oferta = ($oferta !== '' && (int) $aviso['emergencia'] === 1) ? $oferta : null;
-    if ($oferta !== null) {
-        if (!array_key_exists($oferta, OFERTAS_EMERGENCIA)) {
-            json_err('Elegí qué le ofrecés: pagarle el 50% de la cancha o invitarlo.');
-        }
-        // Si ya no llega a salvar un partido de EMERGENCIA_JUEGO_MIN en su último horario, no tiene sentido llamarlo
-        $margen = DURACION_PARTIDO_MIN - EMERGENCIA_MAXIMO_MIN - EMERGENCIA_JUEGO_MIN;
-        $tope   = (new DateTimeImmutable("{$aviso['fecha_juego']} {$aviso['hasta']}:00"))->modify(sprintf('%+d minutes', $margen));
-        if (new DateTimeImmutable() > $tope) {
-            json_err('Ya no llega a tiempo para jugar al menos ' . EMERGENCIA_JUEGO_MIN . ' minutos.', 409);
-        }
     }
     // Ciudad demo: los avisos son de ejemplo, no se da ningún número ni se registra
     if ((int) $aviso['demo'] === 1) {
@@ -704,20 +676,16 @@ function handleContact(array $body): never
     // ---- Registrar y devolver el WhatsApp de ese jugador ----
     if (!$repetido) {
         $pdo->prepare(
-            "INSERT INTO contactos (fecha, creado_en, aviso_id, aviso_nombre, nombre, celular, ip_hash, disp_hash, oferta)
-             VALUES (:f, :t, :a, :an, :n, :c, :ip, :d, :o)"
+            "INSERT INTO contactos (fecha, creado_en, aviso_id, aviso_nombre, nombre, celular, ip_hash, disp_hash)
+             VALUES (:f, :t, :a, :an, :n, :c, :ip, :d)"
         )->execute([
             ':f' => $hoy, ':t' => date('Y-m-d H:i:s'), ':a' => $id, ':an' => $aviso['nombre1'],
-            ':n' => $nombre, ':c' => $cel, ':ip' => $ipHash, ':d' => $dispHash, ':o' => $oferta,
+            ':n' => $nombre, ':c' => $cel, ':ip' => $ipHash, ':d' => $dispHash,
         ]);
         sumarEstadistica($pdo, 'contactos', $aviso['ciudad_id'] !== null ? (int) $aviso['ciudad_id'] : null);
         if (random_int(1, 50) === 1) {
             $pdo->prepare("DELETE FROM contactos WHERE fecha < :f")->execute([':f' => date('Y-m-d', strtotime('-90 days'))]);
         }
-    } elseif ($oferta !== null) {
-        // Volvió a llamar al mismo jugador hoy y cambió la oferta: queda la última
-        $pdo->prepare("UPDATE contactos SET oferta = :o WHERE fecha = :f AND aviso_id = :a AND celular = :c")
-            ->execute([':o' => $oferta, ':f' => $hoy, ':a' => $id, ':c' => $cel]);
     }
 
     json_ok(['whatsapp' => $aviso['whatsapp'], 'instagram' => $aviso['instagram'] ?: null]);

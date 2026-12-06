@@ -104,7 +104,6 @@ $jsConfig = json_encode([
     'franjas'    => $franjas,
     'ciudad'     => $ciudadActual['slug'],
     'demo'       => (int) ($ciudadActual['demo'] ?? 0) === 1,
-    'emergencia' => ['llegada' => EMERGENCIA_LLEGADA_MIN, 'maximo' => EMERGENCIA_MAXIMO_MIN, 'juego' => EMERGENCIA_JUEGO_MIN, 'ofertas' => OFERTAS_EMERGENCIA],
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 $ciudad    = htmlspecialchars($ciudadActual['nombre'], ENT_QUOTES, 'UTF-8');
 $titulo    = htmlspecialchars(TITULO_PORTADA, ENT_QUOTES, 'UTF-8');
@@ -152,9 +151,8 @@ $heroImg = HERO_IMG !== '' ? htmlspecialchars(HERO_IMG, ENT_QUOTES, 'UTF-8') : '
   --bg:#111111;--card:#1c1c1ccc;--solid:#1c1c1c;
   --ink:#ffffff;--soft:#a3a3a3;--line:#ffffff14;
   --fill:#ffffff12;--g1:#ffd447;--g2:#ffb300;--ball:#ffc107;--ballInk:#1a1400;--onGold:#1a1400;
-  --em:#ff7a1a;--onEm:#1f0d00;
   /* Paleta: negro y azul oscuro de fondo; amarillo → lima para las acciones; lima = clubes e info,
-     verde = confirmado/abierto, amarillo = nivel, naranja → rojo = propuestas y admin (naranja intenso = emergencias) */
+     verde = confirmado/abierto, amarillo = nivel, naranja → rojo = propuestas y admin */
   --lima:#c6f432;--limaF:#c6f4321f;--verde:#8ee04a;--verdeF:#8ee04a26;--amar:#ffd23f;--amarF:#ffd23f24;--coral:#ff6a3d;--rojo:#ff4d3a;--navy:#0b1633;
   --solo:#ffc107;--pareja:#e5e5e5;--sh:0 0 0 #0000}
 :root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
@@ -575,42 +573,6 @@ input.txt{width:100%;background:var(--fill);border:0;border-radius:14px;color:va
 .dlg h3{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}
 .dlg p{color:var(--soft);margin:0 0 16px;font-size:15px}
 .loadbox{grid-column:1/-1;display:flex;justify-content:center;padding:60px 0;color:var(--soft)}
-/* ===== Jugador de emergencias: en la tarjeta es un detalle secundario; manda el aviso común (dorado).
-   El naranja queda solo dentro de su explicación, del formulario y de la oferta. ===== */
-.emx{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:-4px 0 -6px;padding:0;border:0;background:none;color:var(--soft);font-size:14px;font-weight:500}
-.emx svg:first-child{color:var(--ball)}
-.emx svg{flex:none}
-.emx:hover{color:var(--ink)}
-.tag.em{display:inline-flex;align-items:center;gap:4px;background:var(--em);color:var(--onEm)}
-.wa.em{background:var(--em);color:var(--onEm);font-weight:700;box-shadow:inset 0 1px 0 #ffffff55,0 6px 16px #ff7a1a33}
-.wa.em[disabled]{background:#3a3a3c;color:#c7c7cc;box-shadow:none;cursor:default;filter:none;font-size:14.5px;font-weight:600}
-.emt{width:100%;border:0;display:flex;gap:12px;align-items:flex-start;text-align:left;background:#2a2019;border-radius:18px;padding:16px;box-shadow:inset 0 0 0 1px #ffffff1f}
-.emt[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--em)}
-.emt-i{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--em);color:var(--onEm)}
-.emt-t{flex:1}.emt-t b{display:block;font-size:17px;font-weight:600;line-height:1.25}.emt-t small{display:block;margin-top:4px;font-size:14px;line-height:1.4;color:#d6c7bb}
-.emt-s{width:48px;height:28px;flex:none;border-radius:999px;padding:3px;background:#48484a;transition:background .2s}
-.emt-s i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
-.emt[aria-checked=true] .emt-s{background:var(--em)}.emt[aria-checked=true] .emt-s i{transform:translateX(20px)}
-.emi{margin-top:10px;background:#ffffff0d;border-radius:16px;padding:16px;font-size:14px;line-height:1.45;color:#c7c7cc}
-.emi p{margin:0}.emi h4{margin:0 0 4px;font-size:14px;font-weight:600;color:#ff9a4d}
-.emi hr{border:0;border-top:1px solid #ffffff1f;margin:14px 0}
-.emi-m{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}
-.emi-m div{background:#3a2413;border-radius:12px;padding:10px 12px}
-.emi-m b{display:block;font-size:24px;line-height:1.15;color:#fff}
-.emk{width:100%;border:0;background:none;display:flex;align-items:center;gap:12px;min-height:48px;padding:0;text-align:left;color:var(--ink);font-size:15px;font-weight:600;line-height:1.35}
-.emk i{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;color:transparent;box-shadow:inset 0 0 0 2px #a3a3a3}
-.emk[aria-checked=true] i{background:var(--em);color:var(--onEm);box-shadow:none}
-.ofs{display:grid;gap:10px;margin-bottom:18px}
-.of{border:0;display:flex;align-items:center;gap:14px;text-align:left;border-radius:18px;padding:16px;min-height:72px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1f}
-.of i{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid #8e8e93}
-.of b{display:block;font-size:17px;line-height:1.2}.of small{display:block;margin-top:3px;font-size:14px;color:#c7c7cc}
-.of[aria-checked=true]{background:#3a2413;box-shadow:inset 0 0 0 2px var(--em)}
-.of[aria-checked=true] i{border:7px solid var(--em)}
-.emo{background:#3a2413;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;color:#d6c7bb}
-.emo b{display:block;font-size:17px;color:#fff}
-.emh{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;text-align:center}
-.emh div{background:#ffffff0d;border-radius:12px;padding:10px 4px;font-size:12px;color:#b5b5b5}
-.emh b{display:block;font-size:20px;line-height:1.2;color:#fff}
 /* ===== Formulario: campos para completar con contraste (estilo iOS, modo oscuro) =====
    Campos de texto: gris más claro que el fondo + borde fino; al escribir, borde dorado.
    Opciones para elegir: borde fino para que se lean como botones tocables. */
@@ -675,9 +637,9 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
   </div>
   <div class="wiz-body">
     <div class="wiz-paso" id="wiz1">
-      <button type="button" class="wiz-op" data-w="buscar"><span class="wo-i i-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="wo-t"><b>Buscar un partido</b><small>Partidos de clubes y jugadores libres</small></span><i aria-hidden="true">›</i></button>
-      <button type="button" class="wiz-op" data-w="jugar"><span class="wo-i i-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="wo-t"><b>Quiero jugar</b><small>Publicá que estás disponible</small></span><i aria-hidden="true">›</i></button>
-      <a class="wiz-op" href="clubes.php"><span class="wo-i i-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/></svg></span><span class="wo-t"><b>Soy club</b><small>Me falta gente para un partido</small></span><i aria-hidden="true">›</i></a>
+      <button type="button" class="wiz-op" data-w="buscar"><span class="wo-i i-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="wo-t"><b>Me falta uno</b><small>Para clubes o particulares: buscá jugadores libres</small></span><i aria-hidden="true">›</i></button>
+      <button type="button" class="wiz-op" data-w="jugar"><span class="wo-i i-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="wo-t"><b>Estoy disponible</b><small>Jugadores sueltos: publicá que estás libre</small></span><i aria-hidden="true">›</i></button>
+      <a class="wiz-op" href="clubes.php"><span class="wo-i i-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/></svg></span><span class="wo-t"><b>Soy club</b><small>Publicá un partido para completarlo</small></span><i aria-hidden="true">›</i></a>
     </div>
     <div class="wiz-paso" id="wiz2" hidden>
       <button type="button" class="wiz-dia hoy" data-dia="hoy"><span class="wd-t">Hoy</span><span class="wd-f" id="wdHoy"></span><span class="wd-n"><?= $resTxt($resumen['hoy']) ?></span><i aria-hidden="true">›</i></button>
@@ -843,7 +805,6 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
   <h3 id="pubOkT">¡Listo! Tu aviso ya está publicado</h3>
   <p class="pub-ok-cuando" id="pubOkCuando"></p>
   <ul class="pub-ok-pasos">
-    <li class="hidden" id="pubOkEm" style="background:#3a2413"><b>Sos Jugador de emergencias.</b> Tené el celular a mano: llegás en <?= EMERGENCIA_LLEGADA_MIN ?> minutos desde que te llaman, <?= EMERGENCIA_MAXIMO_MIN ?> como máximo. Si no podés, avisá enseguida.</li>
     <li><b>Te van a escribir por WhatsApp</b> los jugadores que quieran sumarse.</li>
     <li><b>Guardá tu PIN <span id="pubOkPin"></span></b>: lo necesitás para borrar el aviso.</li>
     <li><b>¿Conseguiste partido?</b> Borrá tu aviso para que no te sigan escribiendo.</li>
@@ -867,33 +828,9 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
   <div class="nav" style="margin-top:16px"><button type="button" id="tusNo">Cerrar</button></div>
 </dialog>
 
-<!-- Explicación del ícono "Jugador de emergencias" de la tarjeta -->
-<dialog class="dlg" id="dlgEm" aria-labelledby="emTitle">
-  <h3 id="emTitle">Jugador de emergencias</h3>
-  <p><span id="emNom"></span> también se anotó como suplente de último momento, por si te falla alguien.</p>
-  <div class="emi" style="margin:0 0 16px">
-    <h4>Llega rápido</h4>
-    <div class="emi-m"><div><b><?= EMERGENCIA_LLEGADA_MIN ?> min</b>desde que llamás</div><div><b><?= EMERGENCIA_MAXIMO_MIN ?> min</b>como máximo</div></div>
-    <p>Así se salva al menos un partido de <?= EMERGENCIA_JUEGO_MIN ?> minutos.</p><hr>
-    <h4>A cambio, paga menos</h4>
-    <p>Al llamar elegís: le pagás el 50% de la cancha (la mitad de su parte) o invitás vos.</p>
-  </div>
-  <p>¿No es urgente? Usá "Contactar": juega como en cualquier aviso y cada uno paga lo suyo.</p>
-  <button type="button" class="wa em" id="emLlamar" style="width:100%"></button>
-  <div class="nav" style="margin-top:10px"><button type="button" id="emNo">Cerrar</button></div>
-</dialog>
-
 <dialog class="dlg" id="dlgCto" aria-labelledby="ctoTitle">
   <div id="ctoForm">
     <h3 id="ctoTitle"><span id="ctoPre">Contactar a </span><span id="ctoNom"></span><span id="ctoPos"></span></h3>
-    <div class="hidden" id="ctoEm">
-      <p>Llega en <?= EMERGENCIA_LLEGADA_MIN ?> minutos desde que llamás, <?= EMERGENCIA_MAXIMO_MIN ?> como máximo. Elegí cómo se lo agradecés.</p>
-      <div class="ofs" id="ofs" role="radiogroup" aria-label="Tu oferta">
-        <button type="button" class="of" role="radio" data-of="mitad" aria-checked="true"><i></i><span><b><?= htmlspecialchars(OFERTAS_EMERGENCIA['mitad'], ENT_QUOTES, 'UTF-8') ?></b><small>Pone solo la mitad de su parte</small></span></button>
-        <button type="button" class="of" role="radio" data-of="invito" aria-checked="false"><i></i><span><b><?= htmlspecialchars(OFERTAS_EMERGENCIA['invito'], ENT_QUOTES, 'UTF-8') ?></b><small>Juega gratis: vos pagás su parte</small></span></button>
-      </div>
-      <p class="nota">Tu oferta queda registrada y va en el mensaje. Si la ofrecés, cumplila.</p>
-    </div>
     <p id="ctoIntro"></p>
     <label class="lab" for="ctoN">Nombre y apellido</label>
     <input class="txt" id="ctoN" maxlength="60" autocomplete="name" placeholder="Ej: Juan Pérez">
@@ -908,7 +845,6 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
   <div id="ctoListo" class="hidden">
     <h3 id="ctoListoT">¡Listo!</h3>
     <p id="ctoListoP">Te dejamos un mensaje armado para <span id="ctoNom2"></span>.</p>
-    <div id="ctoEmListo"></div>
     <a class="wa" id="ctoLink" target="_blank" rel="noopener noreferrer" style="min-height:54px;font-size:17px"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>Abrir WhatsApp</a>
     <a class="igl hidden" id="ctoIg" target="_blank" rel="noopener noreferrer"><span class="igb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><span class="igt"><b>Ver su Instagram</b><small id="ctoIgU"></small></span><span class="igc" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg></span></a>
     <p class="ig-aviso hidden" id="ctoIgAviso"></p>
@@ -922,7 +858,6 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
     <ol class="demo-pasos">
       <li><b>Se abre tu WhatsApp</b>Con este mensaje ya escrito. Lo podés cambiar antes de enviarlo.<span class="demo-msg" id="demoMsg"></span></li>
       <li><b><span class="demo-nom"></span> te responde por WhatsApp</b>El mensaje lo mandás vos, desde tu número. Si ya no está disponible, volvés al tablero y contactás a otro.</li>
-      <li id="demoEm"><b>Llega en <?= EMERGENCIA_LLEGADA_MIN ?> minutos</b>Se comprometió al publicar: <?= EMERGENCIA_MAXIMO_MIN ?> como máximo, para salvar al menos <?= EMERGENCIA_JUEGO_MIN ?> minutos de partido. Vos cumplís con lo que ofreciste.</li>
       <li id="demoIg"><b>Podés ver su Instagram</b>Este jugador lo cargó. El link aparece junto al botón de WhatsApp.</li>
       <li><b>Arreglan el partido entre ustedes</b>Club, cancha, hora y pago. <?= marcaHtml() ?> no reserva canchas ni cobra.</li>
       <li><b>El aviso se baja</b>Si consiguió partido, lo borra el jugador. Si no, se borra solo cuando termina su último horario.</li>
@@ -977,17 +912,6 @@ const cubre = (d, h) => d.franja <= h && hasta(d) >= h;
 const rango = (a, b) => a === b ? `${a} hs` : `${a} a ${b} hs`;
 const DUR = '1:30 h';
 
-// Jugador de emergencias
-const EM = CONFIG.emergencia;
-const RAYO = t => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.2h-6.6z"/></svg>`;
-const INFO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
-const aMin = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
-const aHora = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-// Ya no salva un partido de 60 min ni en su último horario (la API valida lo mismo)
-const emTarde = d => d.emergencia && d.dia === 'hoy' && aMin(ahora()) > aMin(hasta(d)) + CONFIG.duracion - EM.maximo - EM.juego;
-// Es "ya": se juega hoy y su primer horario empieza dentro de los próximos minutos o ya empezó
-const emYa = d => d.emergencia && d.dia === 'hoy' && aMin(ahora()) >= aMin(d.franja) - EM.maximo;
-
 // Avisos propios: {id: pin} guardado en este navegador
 const store = {
   get(){ try { return JSON.parse(localStorage.getItem('pd_mios') || '{}'); } catch { return {}; } },
@@ -1039,7 +963,7 @@ async function cargar(){
     data = j.data;
   } catch (e) { data = []; toast('No se pudo cargar el tablero'); }
   render();
-  cargarPartidos();
+  return cargarPartidos();
 }
 
 /* ---- Partidos que buscan jugador (por ciudad y por club) ---- */
@@ -1236,7 +1160,6 @@ function card(d){
         <div class="time${d.franja !== hasta(d) ? ' r' : ''}">${d.franja === hasta(d) ? esc(d.franja) : esc(d.franja) + '<small> – </small>' + esc(hasta(d))}<small> hs</small></div>
         <div class="desde">${d.franja === hasta(d) ? 'Horario disponible para jugar' : 'Horarios disponibles para jugar'}</div></div></div>
     <div class="players">${ps.map(p => `<div class="p">${p.foto ? `<div class="av av-foto"><img src="${p.foto}" alt="Foto de ${esc(p.n)}" loading="lazy" width="38" height="38"></div>` : `<div class="av av-ilu" title="${p.g === 'm' ? 'Jugadora' : 'Jugador'}">${AV[p.g]}</div>`}<div><strong>${esc(p.n)}</strong><small>${esc(sideTxt(p.s))}${p.ig ? `<button type="button" class="igmini" data-wa="${d.id}" title="Tiene Instagram: tocá para contactar y verlo" aria-label="Ver el Instagram de ${esc(p.n)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></button>` : ''}</small></div><span class="lvl">${esc(LV[p.c] ?? p.c)}</span></div>`).join('')}</div>
-    ${d.emergencia ? `<button type="button" class="emx" data-emx="${d.id}" aria-haspopup="dialog">${RAYO(15)}Jugador de emergencias${INFO}</button>` : ''}
     <div class="actions">
       <button class="wa" data-wa="${d.id}">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>
@@ -1316,8 +1239,6 @@ let bajaId = null;
 $('list').addEventListener('click', async e => {
   const em = e.target.closest('[data-empty]');
   if (em) { if (em.dataset.empty === 'jugar') openSheet(); else { st.h = st.m = st.tp = st.lvl = null; masFiltros = false; render(); } return; }
-  const x = e.target.closest('[data-emx]');
-  if (x) { verEmergencia(+x.dataset.emx); return; }
   const w = e.target.closest('[data-wa]');
   if (w) { contactar(+w.dataset.wa); return; }
   const d = e.target.closest('[data-del]');
@@ -1360,30 +1281,12 @@ const yo = {
   get(){ try { return JSON.parse(localStorage.getItem('pd_yo') || '{}'); } catch { return {}; } },
   set(o){ try { localStorage.setItem('pd_yo', JSON.stringify(o)); } catch {} window.pintarRolJug?.(); },   // repinta "Jugador · <nombre>"
 };
-let ctoAviso = null, ctoOferta = 'mitad', ctoEmergencia = false;   // ctoEmergencia: se llama de urgencia, con oferta
-const pintarOferta = () => $('ofs').querySelectorAll('.of').forEach(b => b.setAttribute('aria-checked', b.dataset.of === ctoOferta));
-$('ofs').addEventListener('click', e => { const b = e.target.closest('.of'); if (b) { ctoOferta = b.dataset.of; pintarOferta(); } });
-// Explicación de Jugador de emergencias, desde el ícono de la tarjeta
-let emAviso = null;
-function verEmergencia(id){
-  emAviso = data.find(x => x.id === id); if (!emAviso) return;
-  const tarde = emTarde(emAviso);
-  $('emNom').textContent = emAviso.nombre1.split(' ')[0];
-  $('emLlamar').disabled = tarde;
-  $('emLlamar').innerHTML = tarde ? `Ya no llega a jugar ${EM.juego} min` : RAYO(19) + 'Llamar de emergencia';
-  $('dlgEm').showModal(); $('dlgEm').scrollTop = 0;
-}
-$('emNo').onclick = () => $('dlgEm').close();
-$('emLlamar').onclick = () => { $('dlgEm').close(); contactar(emAviso.id, true); };
-$('dlgEm').addEventListener('click', e => { if (e.target.id === 'dlgEm') $('dlgEm').close(); });
-function contactar(id, em = false){
+let ctoAviso = null;
+function contactar(id){
   ctoAviso = data.find(x => x.id === id); if (!ctoAviso) return;
   const y = yo.get();
-  ctoEmergencia = em && !!ctoAviso.emergencia; em = ctoEmergencia;
-  $('ctoPre').textContent = em ? '¿Qué le ofrecés a ' : 'Contactar a '; $('ctoPos').textContent = em ? '?' : '';
-  $('ctoIntro').textContent = em ? 'Decinos quién sos. Va en tu mensaje.' : 'Para cuidar a los jugadores, decinos quién sos. Se lo contamos en tu mensaje.';
-  $('ctoEm').classList.toggle('hidden', !em);
-  ctoOferta = 'mitad'; pintarOferta();
+  $('ctoPre').textContent = 'Contactar a '; $('ctoPos').textContent = '';
+  $('ctoIntro').textContent = 'Para cuidar a los jugadores, decinos quién sos. Se lo contamos en tu mensaje.';
   $('ctoNom').textContent = $('ctoNom2').textContent = ctoAviso.nombre1.split(' ')[0];
   $('ctoN').value = y.n ?? ''; $('ctoC').value = (y.c ?? '').replace(/^549/, ''); $('ctoCw').classList.remove('bad'); $('ctoW').value = '';
   $('ctoErr').classList.add('hidden');
@@ -1403,29 +1306,18 @@ $('ctoOk').onclick = async () => {
   $('ctoOk').disabled = true;
   try {
     const r = await fetch('api.php', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({action: 'contact', id: d.id, nombre: n, celular: c, website: $('ctoW').value, dispositivo: dispositivo(), ...(ctoEmergencia ? {oferta: ctoOferta} : {})})});
+      body: JSON.stringify({action: 'contact', id: d.id, nombre: n, celular: c, website: $('ctoW').value, dispositivo: dispositivo()})});
     const j = await r.json();
     if (!j.ok) return err(j.error ?? 'No se pudo contactar.');
     if (!j.data.demo) yo.set({...yo.get(), n, c: celAR(c).slice(3)});   // en la demo pueden ser datos inventados: no se recuerdan
     const horario = d.franja === hasta(d) ? `a las ${d.franja} hs` : `entre las ${d.franja} y las ${hasta(d)} hs`;
     const cuando = `${diaTxt(d.dia).toLowerCase()} ${fLarga(d.dia).toLowerCase()} ${horario}`;
-    let texto = `👋 ¡Hola ${d.nombre1.split(' ')[0]}! Soy ${n}.\n🎾 Vi en *ESTOY padel®* que estás disponible:\n📅 ${cuando}\n\n¿Te sumás a un partido? 🙌`;
-    $('ctoEmListo').innerHTML = '';
-    if (ctoEmergencia) {
-      // Las horas de llegada solo tienen sentido si lo necesitan ya
-      const t = aMin(ahora()), ya = emYa(d), llega = aHora(t + EM.llegada), tope = aHora(t + EM.maximo);
-      texto = `🚨 ¡Hola ${d.nombre1.split(' ')[0]}! Soy ${n}. Nos falló un jugador y vi en *ESTOY padel®* que sos Jugador de emergencias.\n📅 ${cuando}\n`
-        + (ctoOferta === 'invito' ? '🎁 Si venís, yo invito la cancha.\n' : '💸 Si venís, te pago el 50% de la cancha (la mitad de tu parte).\n')
-        + (ya ? `⏱️ Te llamo a las ${aHora(t)}: ¿llegás a las ${llega}, o como máximo a las ${tope}?` : '\n¿Te sumás? 🙌');
-      $('ctoEmListo').innerHTML = `<div class="emo">Tu oferta<b>${esc(EM.ofertas[ctoOferta])}</b></div>`
-        + (ya ? `<div class="emh"><div>Llamás<b>${aHora(t)}</b></div><div>Llega<b>${llega}</b></div><div>Máximo<b>${tope}</b></div></div>` : '');
-    }
+    const texto = `👋 ¡Hola ${d.nombre1.split(' ')[0]}! Soy ${n}.\n🎾 Vi en *ESTOY padel®* que estás disponible:\n📅 ${cuando}\n\n¿Te sumás a un partido? 🙌`;
     const msg = encodeURIComponent(texto);
     if (j.data.demo) {
       $('demoMsg').textContent = texto;
       document.querySelectorAll('.demo-nom').forEach(x => { x.textContent = d.nombre1.split(' ')[0]; });
       $('demoIg').classList.toggle('hidden', !d.tiene_ig);
-      $('demoEm').classList.toggle('hidden', !ctoEmergencia);
       $('ctoForm').classList.add('hidden'); $('ctoDemo').classList.remove('hidden');
       $('dlgCto').scrollTop = 0;
       return;
@@ -1449,7 +1341,7 @@ $('ctoOk').onclick = async () => {
 $('dlgCto').addEventListener('click', e => { if (e.target.id === 'dlgCto') $('dlgCto').close(); });
 
 /* ---- Publicar en 3 pasos ---- */
-const f = {em: false, emOk: false, tp: null, es: null, m: 'solo', c1: '7ma', s1: 'derecha', n2: '', c2: '7ma', s2: 'derecha', dia: 'hoy', h: null, n1: '', wa: '', ig: '', foto: '', nota: '', pin: '', website: ''};
+const f = {tp: null, es: null, m: 'solo', c1: '7ma', s1: 'derecha', n2: '', c2: '7ma', s2: 'derecha', dia: 'hoy', h: null, n1: '', wa: '', ig: '', foto: '', nota: '', pin: '', website: ''};
 // Perfil recordado en este celular (sin base de datos): el formulario arranca con los datos de la última vez
 const PERFIL_VACIO = {tp: null, es: null, c1: '7ma', s1: 'derecha', n1: '', wa: '', ig: '', foto: ''};
 const FOTO_OK = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
@@ -1516,14 +1408,7 @@ function sheet(err = ''){
       ${free.length ? `<div class="row">${free.map(h => {
         const end = h === f.h || h === f.h2, inR = f.h && h > f.h && h < f.h2;
         return `<button type="button" class="chip${end ? ' end' : inR ? ' in' : ''}" data-r="${esc(h)}" aria-pressed="${end || inR}">${esc(h)}</button>`;
-      }).join('')}</div>${sel}` : `<p class="hint">Hoy ya no quedan horarios. Elegí mañana.</p>`}</section>
-      ${f.m === 'solo' ? `<section class="campo">
-        <button type="button" class="emt" role="switch" data-em="em" aria-checked="${f.em}"><span class="emt-i">${RAYO(22)}</span><span class="emt-t"><b>Anotarme como Jugador de emergencias</b><small>Si a alguien le falla un jugador a último momento, te llaman a vos.</small></span><span class="emt-s"><i></i></span></button>
-        ${f.em ? `<div class="emi"><h4>Tu beneficio: pagás menos la cancha</h4><p>El que te llame elige: te paga el 50% de la cancha (la mitad de tu parte) o te invita.</p><hr>
-          <h4>Tu compromiso: llegar rápido</h4><div class="emi-m"><div><b>${EM.llegada} min</b>desde que te llaman</div><div><b>${EM.maximo} min</b>máximo, sin excepción</div></div>
-          <p>Así se salva al menos un partido de ${EM.juego} minutos. Calculá el viaje a los clubes y tené el bolso listo.</p><hr>
-          <button type="button" class="emk" role="checkbox" data-em="emOk" aria-checked="${f.emOk}"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Me comprometo a llegar en ${EM.llegada} minutos, ${EM.maximo} como máximo</button></div>` : ''}
-      </section>` : ''}`;
+      }).join('')}</div>${sel}` : `<p class="hint">Hoy ya no quedan horarios. Elegí mañana.</p>`}</section>`;
   }
   if (step === 2) {
     b = `<div class="sum"><span>${esc(TP[f.tp] ?? '')} · ${f.m === 'solo' ? 'Me sumo a un partido' : 'Nos sumamos los dos'}</span><b>${diaTxt(f.dia)}, ${esc(fLarga(f.dia))} · ${esc(rango(f.h, f.h2))}</b></div>
@@ -1599,10 +1484,6 @@ $('box').addEventListener('click', async e => {
     window.pintarRolJug?.();
     Object.assign(f, PERFIL_VACIO); sheet(); toast('Borramos tus datos de este celular'); return;
   }
-  if (b.dataset.em) {
-    const k = b.dataset.em; f[k] = !f[k]; if (!f.em) f.emOk = false;
-    sheet(); $('box').querySelector(`[data-em="${k}"]`)?.focus({preventScroll: true}); return;
-  }
   if (b.dataset.f) { f[b.dataset.f] = b.dataset.v; if (b.dataset.f === 'dia') f.h = f.h2 = null; sheet(); return; }
   if (b.dataset.r) {
     // Selección de rango: primer toque = desde, siguientes amplían; tocar un extremo lo achica
@@ -1623,15 +1504,13 @@ $('box').addEventListener('click', async e => {
     if (f.m === 'pareja' && !f.n2.trim()) return sheet('Escribí el nombre de tu compañero/a.');
   }
   if (step === 1 && !f.h) return sheet('Elegí al menos un horario.');
-  if (step === 1 && f.m === 'solo' && f.em && !f.emOk) return sheet('Para ser Jugador de emergencias, aceptá el compromiso de llegada.');
   if (step < 2) { step++; sheet(); $('box').scrollTop = 0; return; }
   if (!f.es) return sheet('Elegí qué partido buscás.');
   if (!celAR(f.wa)) return sheet(MSG_CEL);
   if (f.ig.trim() && !igOk(f.ig)) return sheet('Revisá tu usuario de Instagram: solo letras, números, puntos y guiones bajos. Ej: @juanperez');
   if (!/^\d{4}$/.test(f.pin)) return sheet('El PIN tiene que ser de 4 números.');
   sending = true; sheet();
-  const esEm = f.m === 'solo' && f.em;
-  const payload = {action: 'create', emergencia: esEm, compromiso: esEm && f.emOk, ciudad: CONFIG.ciudad, website: f.website, modalidad: f.m, tipo: f.tp,
+  const payload = {action: 'create', ciudad: CONFIG.ciudad, website: f.website, modalidad: f.m, tipo: f.tp,
     nombre1: f.n1.trim(), categoria1: f.c1, lado1: f.s1,
     nombre2: f.m === 'pareja' ? f.n2.trim() : '', categoria2: f.m === 'pareja' ? f.c2 : '', lado2: f.m === 'pareja' ? f.s2 : '',
     dia: f.dia, franja_desde: f.h, franja_hasta: f.h2, whatsapp: f.wa, instagram: f.ig.trim(), estilo: f.es, pin_baja: f.pin, foto: f.foto || '', dispositivo: dispositivo(), huella: huella()};
@@ -1647,8 +1526,7 @@ $('box').addEventListener('click', async e => {
     document.querySelectorAll('.days button').forEach(x => x.setAttribute('aria-pressed', x.dataset.d === f.dia));
     const cuando = (f.dia === 'hoy' ? 'Hoy' : 'Mañana') + (f.h ? ' · ' + f.h + (f.h2 && f.h2 !== f.h ? ' a ' + f.h2 : '') + ' hs' : '');
     const pinPub = f.pin;
-    Object.assign(f, {n2: '', h: null, h2: null, nota: '', pin: '', em: false, emOk: false});
-    $('pubOkEm').classList.toggle('hidden', !esEm);
+    Object.assign(f, {n2: '', h: null, h2: null, nota: '', pin: ''});
     $('pubOkCuando').textContent = cuando;
     $('pubOkPin').textContent = '(' + pinPub + ')';
     $('dlgPub').showModal();
@@ -1676,10 +1554,12 @@ const cerrarInicio = () => {
   document.documentElement.classList.remove('wiz-on');
   wiz.classList.add('sale'); setTimeout(() => { wiz.hidden = true; wiz.classList.remove('sale'); }, 220);
 };
+// "Me falta uno": después de elegir el día lleva directo a "Jugadores disponibles"
 const elegirDia = d => {
   st.dia = d; st.h = null; guardarDia(d);
   document.querySelectorAll('.days button').forEach(x => x.setAttribute('aria-pressed', x.dataset.d === d));
-  cerrarInicio(); window.scrollTo({top: 0}); cargar();
+  cerrarInicio(); window.scrollTo({top: 0});
+  cargar().then(() => irTab('jugadores', false));
 };
 $('wdHoy').textContent = fLarga('hoy'); if ($('wdMan')) $('wdMan').textContent = fLarga('manana');
 wiz.addEventListener('click', e => {

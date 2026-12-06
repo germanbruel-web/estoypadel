@@ -793,16 +793,16 @@ function partidoPanel(array $body): never
 
     // Jugadores del tablero libres a esa hora en la ciudad (los de su nivel primero). Sin WhatsApp:
     // se contactan con el flujo común de "Contactar", que queda registrado y con límite.
-    $q = $pdo->prepare("SELECT id, nombre1, categoria1, lado1, franja, COALESCE(franja_hasta, franja) AS hasta, emergencia
+    $q = $pdo->prepare("SELECT id, nombre1, categoria1, lado1, franja, COALESCE(franja_hasta, franja) AS hasta
                         FROM disponibilidades
                         WHERE ciudad_id = :c AND fecha_juego = :f AND franja <= :h AND COALESCE(franja_hasta, franja) >= :h
                           AND expira_en >= :a AND modalidad = 'solo'
                           AND whatsapp <> :w AND whatsapp NOT IN (SELECT whatsapp FROM postulaciones WHERE partido_id = :p)
-                        ORDER BY (categoria1 = :cat) DESC, emergencia DESC, creado_en LIMIT 5");
+                        ORDER BY (categoria1 = :cat) DESC, creado_en LIMIT 5");
     $q->execute([':c' => $p['ciudad_id'], ':f' => $p['fecha_juego'], ':h' => $p['hora'], ':a' => date('Y-m-d H:i:s'), ':p' => $p['id'], ':w' => $p['whatsapp'], ':cat' => $p['categoria']]);
     $sugeridos = array_map(fn($d) => [
         'id' => (int) $d['id'], 'nombre' => $d['nombre1'], 'categoria' => $categorias[$d['categoria1']] ?? $d['categoria1'],
-        'lado' => $lados[$d['lado1']] ?? $d['lado1'], 'desde' => $d['franja'], 'hasta' => $d['hasta'], 'emergencia' => (bool) $d['emergencia'],
+        'lado' => $lados[$d['lado1']] ?? $d['lado1'], 'desde' => $d['franja'], 'hasta' => $d['hasta'],
     ], $q->fetchAll());
 
     json_ok(['partido' => $pub, 'sumados' => $sumados, 'sugeridos' => $sugeridos,
