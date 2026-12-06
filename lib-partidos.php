@@ -370,7 +370,7 @@ function tabbarHtml(string $tablero = '', string $activa = ''): string
     $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     $ico = [
         'inicio'    => '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" stroke-linejoin="round"/>',
-        'ptds'      => '<path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z" stroke-linejoin="round"/>',
+        'ptds'      => '<circle cx="12" cy="12" r="10"/><path d="M2 12A10 10 0 0 0 12 2"/><path d="M22 12a10 10 0 0 0-10 10"/>',   // tennis-ball de Lucide (ISC)
         'jugadores' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14c2.8 0 4.6 1.8 5 5"/>',
         'ayuda'     => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8M12 17.2h.01" stroke-linecap="round"/>',
     ];

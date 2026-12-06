@@ -15,7 +15,7 @@ $logoOnb = LOGO_URL !== ''
   <button type="button" class="onb-skip" id="onbSkip">Saltar</button>
   <div class="onb-track" id="onbTrack">
     <section class="onb-s s1" aria-roledescription="pantalla" aria-label="1 de 3">
-      <div class="onb-art"><img class="onb-foto" data-src="img/onb-1.webp?v=2" alt="" width="600" height="800" decoding="async"><?= $logoOnb ?>
+      <div class="onb-art"><img class="onb-foto" data-src="img/onb-1.webp?v=3" alt="" width="600" height="800" decoding="async"><?= $logoOnb ?>
       </div>
       <div class="onb-txt">
         <span class="onb-k"><?= marcaHtml() ?></span>
