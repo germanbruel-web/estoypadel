@@ -1541,7 +1541,7 @@ tr.editar.abierto{display:table-row}
     <?= filtroCiudadHtml(array_count_values(array_map('intval', array_column($partidos, 'ciudad_id'))), $todasCiudades) ?>
     <div class="box">
       <h2>Partidos vigentes (<span class="fcnt"><?= count($partidos) ?></span>)</h2>
-      <p class="sub">Partidos que buscan jugador. Se borran solos cuando pasa el día. Eliminá los falsos o que no cumplan las normas.</p>
+      <p class="sub">Partidos que buscan jugadores. Se borran solos cuando pasa el día. Eliminá los falsos o que no cumplan las normas.</p>
       <?php if ($partidos): ?>
       <table>
         <tr><?php if (count($todasCiudades) > 1): ?><th>Ciudad</th><?php endif; ?><th>Día</th><th>Hora</th><th>Club</th><th>Arma</th><th>Sumados</th><th class="hide-sm">WhatsApp</th><th></th></tr>

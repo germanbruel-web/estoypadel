@@ -132,6 +132,21 @@ html.bs-on .tabbar{display:none}
 /* ---------- Estado vacío de jugadores: tarjetas fantasma (skeleton) ---------- */
 .sk-card{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:22px;background:#1b1b1e;box-shadow:inset 0 0 0 1px #ffffff0d}
 .sk-card+.sk-card{opacity:.55}
+.sk-card+.sk-card+.sk-card{opacity:.3}
+/* "Partidos…" sin partidos: 3 tarjetas skeleton en escritorio, 1 en el celular */
+.sk-list .sk-card+.sk-card{display:none}
+/* Celular, más de 2 tarjetas (partidos o jugadores): carrusel que se pasa con el dedo, de borde a borde,
+   con la siguiente tarjeta asomando para que se note que hay más */
+@media (max-width:767px){
+  .list.carru{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;margin-inline:calc(-1 * max(5vw,20px));
+    padding:4px max(5vw,20px) 10px;scroll-padding-inline:max(5vw,20px)}
+  .list.carru::-webkit-scrollbar{display:none}
+  .list.carru>.card{flex:0 0 86%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+}
+/* "Jugadores disponibles" sin nadie: 3 tarjetas en escritorio, 2 en el celular */
+.sk-jug .sk-card+.sk-card+.sk-card{display:none}
+@media (min-width:768px){.list.sk-list,.list.sk-jug{grid-template-columns:repeat(3,1fr)}.sk-list .sk-card+.sk-card,.sk-jug .sk-card+.sk-card+.sk-card{display:flex}}
 .sk{display:block;border-radius:10px;background:linear-gradient(90deg,#26262a 0,#303035 40%,#26262a 80%) 0 0/300% 100%;animation:skb 1.8s ease-in-out infinite}
 @keyframes skb{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
@@ -168,6 +183,7 @@ html.bs-on .tabbar{display:none}
 .tabbar .tab-cta:active span{transform:scale(.94)}
 .tabbar .tab-cta:hover span{filter:brightness(1.05)}
 html.wiz-on .tabbar,html.onb-on .tabbar{display:none}
+.tabbar.sin-cta{grid-template-columns:repeat(4,1fr)}   /* sesión de club: sin "Quiero jugar" */
 /* Escritorio y tablet: la barra pasa a ser un footer fijo de borde a borde (sin esquinas sueltas) */
 @media (min-width:768px){
   .tabbar{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:0;
@@ -319,12 +335,15 @@ body.pg .demo{background:#141414;border-color:#ffd23f66}
 @keyframes sale{to{opacity:0;transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.wiz,.onb,.wiz-paso{animation:none}.onb-track{scroll-behavior:auto}}
 
-/* ---- Menú ☰ del celular (menuBtnHtml / menuMovilHtml en lib-partidos.php) ----
+/* ---- Menú ☰ (menuBtnHtml / menuMovilHtml en lib-partidos.php), en celular y escritorio ----
    En pantallas chicas el encabezado queda limpio: logo + ☰. Las etiquetas de rol y la ciudad pasan al menú. */
-.menu-btn{display:none}
+.menu-btn{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border-radius:13px;border:0;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff24;color:#fff;cursor:pointer}
+.menu-btn:hover{background:#ffffff1f}
+.menu-btn:active{background:#ffffff24}
+/* "Acceso Club" ya está en el menú ☰: afuera no se repite */
+.bar-r .rol-acc,.wiz-pills .rol-acc,.bar .in>div>.rol-acc{display:none}
+/* El chip de la ciudad queda afuera solo en escritorio, para ubicarse rápido; en el celular va en el menú */
 @media (max-width:640px){
-  .menu-btn{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border-radius:13px;border:0;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff24;color:#fff;cursor:pointer}
-  .menu-btn:active{background:#ffffff24}
   .bar-r .rol,.bar-r .city-top,.wiz-pills .rol,.wiz-pills .wiz-city,.bar .in>div>.rol,.bar .in>div>.pill{display:none}
 }
 .mm{border:0;padding:0 0 calc(18px + env(safe-area-inset-bottom));margin:0 0 auto;width:100%;max-width:100%;max-height:92dvh;
@@ -346,5 +365,12 @@ a.mm-i:active{background:#ffffff12}
 .mm-i.rol-admin{color:#ff7a3d}.mm-i.rol-club{color:#8ee04a}.mm-i.rol-jug{color:#5ac8fa}.mm-i.rol-acc{color:#ffffffb3}.mm-i.mm-club{color:var(--limaV)}
 .mm-i.rol-admin b,.mm-i.rol-club b,.mm-i.rol-jug b{color:inherit}
 .mm-i.mm-salir{color:#ff6b5f}
+.mm-i.mm-ayuda{color:var(--amarillo)}.mm-i.mm-ayuda b{color:#fff}
+/* Escritorio: panel arriba a la derecha, debajo del ☰ */
+@media (min-width:641px){
+  .mm{margin:12px 12px auto auto;width:380px;max-width:calc(100% - 24px);max-height:calc(100dvh - 24px);border-radius:22px;padding-bottom:12px}
+  .mm-top{padding-top:10px}
+  a.mm-i:hover{background:#ffffff0d}
+}
 @keyframes mmEntra{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.mm{animation:none}}

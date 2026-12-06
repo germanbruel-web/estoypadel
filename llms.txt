@@ -5,7 +5,7 @@
 ## Cómo funciona
 
 - **Jugadores**: eligen su ciudad, publican "Estoy" con categoría, lado de la cancha y horario, y los organizadores les escriben por WhatsApp. El aviso vence solo.
-- **Clubes**: con un acceso que da el administrador, publican partidos que buscan jugador o pareja. Cada partido tiene un link corto para compartir (por ejemplo `/p/123-sab-2030-club`).
+- **Clubes**: con un acceso que da el administrador, publican partidos que buscan jugadores o pareja. Cada partido tiene un link corto para compartir (por ejemplo `/p/123-sab-2030-club`).
 - Es gratis, no pide cuenta ni contraseña a los jugadores y funciona desde el celular.
 
 ## Páginas principales

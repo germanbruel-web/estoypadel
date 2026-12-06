@@ -376,10 +376,13 @@ function tabbarHtml(string $tablero = '', string $activa = ''): string
     ];
     $tab = fn(string $k, string $t) => '<a href="' . $e($tablero . '#' . $k) . '" data-tab="' . $k . '"' . ($activa === $k ? ' class="on" aria-current="page"' : '') . '>'
         . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' . $ico[$k] . '</svg><span class="tab-t">' . $t . '</span></a>';
-    // En el celu: íconos solos (el texto queda para lectores de pantalla) y "Quiero jugar" como pelota de pádel verde lima
-    return '<nav class="tabbar" id="tabbar" aria-label="Secciones">' . $tab('inicio', 'Inicio') . $tab('ptds', 'Partidos')
-        . '<a href="' . $e($tablero . '#jugar') . '" data-tab="jugar" class="tab-cta" aria-label="Quiero jugar"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b>Quiero jugar</b></span></a>'
-        . $tab('jugadores', 'Jugadores') . $tab('ayuda', 'Ayuda') . '</nav>';
+    // En el celu: íconos solos (el texto queda para lectores de pantalla) y "Quiero jugar" como pelota de pádel verde lima.
+    // Con sesión de club no va: un club no se publica como jugador.
+    $esClub = clubSesionId() > 0;
+    $jugar = $esClub ? ''
+        : '<a href="' . $e($tablero . '#jugar') . '" data-tab="jugar" class="tab-cta" aria-label="Quiero jugar"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><b>Quiero jugar</b></span></a>';
+    return '<nav class="tabbar' . ($esClub ? ' sin-cta' : '') . '" id="tabbar" aria-label="Secciones">' . $tab('inicio', 'Inicio') . $tab('ptds', 'Partidos')
+        . $jugar . $tab('jugadores', 'Jugadores') . $tab('ayuda', 'Ayuda') . '</nav>';
 }
 /**
  * Indicador de rol para el encabezado, en texto (para saber rápido cómo estás navegando):
@@ -390,7 +393,7 @@ function rolHtml(PDO $pdo): string
 {
     $s = sesionGestion(); $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); $h = '';
     if ($s['admin']) $h .= '<a class="rol rol-admin" href="admin.php" title="Estás como administrador. Ir al panel"><i></i><span>Admin</span></a>';
-    if ($c = accesoSesion($pdo)) $h .= '<a class="rol rol-club" href="clubes.php" title="' . $e('Estás como club: ' . $c['nombre'] . ' (' . $c['responsable'] . '). Ir al panel del club') . '"><i></i><b>Club</b><span>· ' . $e($c['nombre']) . '</span></a>';
+    if ($c = accesoSesion($pdo)) $h .= '<a class="rol rol-club" href="clubes.php" title="' . $e('Estás como club: ' . $c['nombre'] . '. Ir al panel del club') . '"><i></i><b>Club</b><span>· ' . $e($c['nombre']) . '</span></a>';
     $gestion = $h !== '';
     $h .= '<a class="rol rol-jug" href="index.php#tus" title="Estás como jugador. Ver tus partidos" hidden><i></i><b>Jugador</b><span data-n></span></a>';
     if (!$gestion) $h .= '<a class="rol rol-acc" href="clubes.php" title="Para clubes: entrá para publicar partidos"><span>Acceso Club</span></a>';
@@ -410,7 +413,7 @@ function rolJugadorJs(): string
         . "a.title=n?'Estás como jugador: '+n+'. Ver tus partidos':''});document.querySelectorAll('.rol-acc').forEach(a=>a.hidden=!!n)};pintarRolJug();</script>";
 }
 
-/** Botón ☰ del encabezado (solo se ve en el celular; abre menuMovilHtml) */
+/** Botón ☰ del encabezado (celular y escritorio; abre menuMovilHtml) */
 function menuBtnHtml(): string
 {
     return '<button type="button" class="menu-btn" data-menu aria-haspopup="dialog" aria-controls="menuMovil" aria-label="Abrir menú">'
@@ -418,8 +421,9 @@ function menuBtnHtml(): string
 }
 
 /**
- * Menú ☰ del celular: en pantallas chicas reemplaza las etiquetas de rol y ciudad del encabezado, que no entran.
- * Muestra la ciudad completa (aunque sea larga), cómo estás navegando (Admin / Club / Jugador / Soy club) y extras de la página.
+ * Menú ☰ (celular y escritorio). En pantallas chicas reemplaza las etiquetas de rol y ciudad del encabezado, que no entran.
+ * Muestra la ciudad completa (aunque sea larga), cómo estás navegando (Admin / Club / Jugador / Soy club), extras de la página
+ * y "Salir" si hay sesión de club o de admin.
  * Se incluye una vez por página, antes de rolJugadorJs(). $extra: filas ya escapadas (<a class="mm-i">…</a>).
  * Lee la sesión que ya leyó rolHtml() al principio de la página (queda guardada), así que se puede llamar al final.
  */
@@ -438,12 +442,19 @@ function menuMovilHtml(PDO $pdo, ?string $ciudad, string $extra = ''): string
     if ($c) $h .= $fila('rol-club', 'clubes.php', 'Club · ' . $e($c['nombre']), 'Ir al panel del club');
     $h .= $fila('rol-jug', 'index.php#tus', 'Jugador <span data-n></span>', 'Ver tus partidos', ' data-full hidden');
     // Sin sesión ni perfil de jugador: visitante (se oculta cuando aparece "Jugador")
-    if (!$s['admin'] && !$c) $h .= '<div class="mm-i rol-acc"><i></i><span class="mm-tx"><b>Visitante</b><small>Cuando publiques o te sumes a un partido, figurás como jugador</small></span></div>';
+    if (!$s['admin'] && !$c) $h .= $fila('rol-acc', 'index.php', 'Visitante', 'Ir al tablero. Cuando publiques o te sumes a un partido, figurás como jugador');
     if (!$c) $h .= '<p class="mm-k">¿Sos un club?</p>' . $fila('mm-club', 'clubes.php', 'Entrar como club', 'Publicá partidos a los que les falta gente');
-    return $h . $extra . '</dialog>'
+    // Igual que la pestaña "Ayuda" de la barra de abajo (el script de abajo la toca a ella)
+    $h .= '<p class="mm-k">Ayuda</p>' . $fila('mm-ayuda', 'index.php#ayuda', '¿Cómo funciona?', 'Preguntas frecuentes', ' data-ayuda');
+    $h .= $extra;
+    // Salir: el de admin cierra toda la sesión (también la de club); el de club, solo la del club
+    if ($s['admin'] || $c) $h .= '<p class="mm-k">Tu sesión</p>' . ($s['admin']
+        ? $fila('mm-salir', 'admin.php?salir=1', 'Salir', $c ? 'Cerrar la sesión de admin y de club en este dispositivo' : 'Cerrar la sesión de admin en este dispositivo')
+        : $fila('mm-salir', 'clubes.php?salir=1', 'Salir', 'Cerrar la sesión del club en este dispositivo'));
+    return $h . '</dialog>'
         . "<script>{const d=document.getElementById('menuMovil');document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>d.showModal()));"
-        . "d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-menu-cerrar]'))d.close()});"
-        . "matchMedia('(min-width:641px)').addEventListener('change',m=>{if(m.matches&&d.open)d.close()})}</script>";
+        . "d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-menu-cerrar]'))d.close();"
+        . "const t=document.querySelector('#tabbar [data-tab=ayuda]');if(t&&e.target.closest('[data-ayuda]')){e.preventDefault();d.close();t.click()}})}</script>";
 }
 
 /**

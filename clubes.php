@@ -23,7 +23,7 @@ $cerrarClub = function (): void { unset($_SESSION['club_id'], $_SESSION['acceso_
 
 if (isset($_GET['salir'])) {
     $cerrarClub();
-    header('Location: clubes.php');
+    header('Location: index.php');   // sigue navegando como visitante, en el tablero de su ciudad
     exit;
 }
 
@@ -79,7 +79,7 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="partidos.css?v=11">
-<link rel="stylesheet" href="app.css?v=22"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=23"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
 <div class="bar"><div class="in">
@@ -114,7 +114,7 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
     <div class="clubh"><?= logoClubHtml($club['nombre'], $club['logo'], 'clogo g') ?><div><span class="veri">Club verificado</span>
     <h1 style="margin-top:6px"><?= $e($club['nombre']) ?></h1></div></div>
     <p class="sub"><?= $club['direccion'] ? $e($club['direccion']) . ' · ' : '' ?><?= $e($club['ciudad_nombre']) ?></p>
-    <p class="meta" style="margin:8px 0 0">Entraste como <b><?= $e($club['responsable']) ?></b> · usuario <?= $e($club['usuario']) ?></p>
+    <p class="meta" style="margin:8px 0 0">Entraste con el usuario <b><?= $e($club['usuario']) ?></b></p>
   </section>
   <a class="go" href="partido.php?nuevo=1">Armar un partido</a>
   <section aria-labelledby="tP">
@@ -133,6 +133,6 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
   <a class="sec" href="club/<?= $e($club['slug']) ?>">Ver la página del club</a>
 <?php endif; ?>
 </main>
-<?= tabbarHtml($tablero, 'ptds') ?><?= menuMovilHtml($pdo, $club['ciudad_nombre'] ?? ($ciudadSlug !== '' ? (resolverCiudad($pdo, $ciudadSlug, false)['nombre'] ?? null) : null), $club ? '<p class="mm-k">Tu sesión</p><a class="mm-i mm-salir" href="clubes.php?salir=1"><i></i><span class="mm-tx"><b>Salir</b><small>Cerrar la sesión del club en este celular</small></span></a>' : '') ?><?= rolJugadorJs() ?>
+<?= tabbarHtml($tablero, 'ptds') ?><?= menuMovilHtml($pdo, $club['ciudad_nombre'] ?? ($ciudadSlug !== '' ? (resolverCiudad($pdo, $ciudadSlug, false)['nombre'] ?? null) : null)) ?><?= rolJugadorJs() ?>
 </body>
 </html>

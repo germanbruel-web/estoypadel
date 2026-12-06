@@ -7,6 +7,7 @@ require_once __DIR__ . '/lib-partidos.php';
 // ---- Ciudad: ?c=slug (link propio) → cookie recordada → única ciudad activa
 $pdo       = getDB();
 $rolTop    = rolHtml($pdo);   // se arma antes de mandar la página: lee la sesión de club o admin
+$esClub    = clubSesionId() > 0;   // un club no se publica como jugador: sin "Quiero jugar"
 $ciudades  = ciudadesActivas($pdo);
 $elegir    = isset($_GET['elegir']);
 $slugPedido = preg_replace('/[^a-z0-9-]/', '', (string) ($_GET['c'] ?? $_COOKIE['pd_ciudad'] ?? ''));
@@ -249,6 +250,7 @@ header p .ciu{font-weight:700;color:var(--ink);white-space:nowrap}
 .ptds-sub{margin:0 0 12px;font-size:14px;color:#d6e4b0}
 .ptds .chips{margin:0 0 10px!important;padding:0!important}
 .jugs-t{margin:0;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.03em}
+.jugs-c{font-weight:800;color:var(--amarillo)}   /* la ciudad, bien a la vista para saber dónde estás */
 .jugs-sub{margin:4px 0 14px;font-size:15px;color:var(--soft)}
 #chips{margin-top:10px}
 #chips .chip{min-height:32px;padding:5px 13px;font-size:14px}
@@ -620,7 +622,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
    "(opcional)" conserva su gris. */
 .box .lab{color:var(--amarillo);font-size:16px}
 </style>
-<link rel="stylesheet" href="app.css?v=22"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=23"><?= fotoHeaderCss() ?>
 <!-- CSS fijo de Tailwind (reset + utilidades usadas) y spinner. Va último, como lo inyectaba el CDN. -->
 <link rel="stylesheet" href="tw.css?v=2">
 </head>
@@ -638,7 +640,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
   <div class="wiz-body">
     <div class="wiz-paso" id="wiz1">
       <button type="button" class="wiz-op" data-w="buscar"><span class="wo-i i-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="wo-t"><b>Me falta uno</b><small>Para clubes o particulares: buscá jugadores libres</small></span><i aria-hidden="true">›</i></button>
-      <button type="button" class="wiz-op" data-w="jugar"><span class="wo-i i-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="wo-t"><b>Estoy disponible</b><small>Jugadores sueltos: publicá que estás libre</small></span><i aria-hidden="true">›</i></button>
+      <?php if (!$esClub): ?><button type="button" class="wiz-op" data-w="jugar"><span class="wo-i i-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="wo-t"><b>Estoy disponible</b><small>Jugadores sueltos: publicá que estás libre</small></span><i aria-hidden="true">›</i></button><?php endif; ?>
       <a class="wiz-op" href="clubes.php"><span class="wo-i i-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/></svg></span><span class="wo-t"><b>Soy club</b><small>Publicá un partido para completarlo</small></span><i aria-hidden="true">›</i></a>
     </div>
     <div class="wiz-paso" id="wiz2" hidden>
@@ -657,7 +659,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 </script>
 <div class="bar"><div class="wrap">
   <?php if (LOGO_URL !== ''): ?><div class="logo"><img class="logo-img" src="<?= htmlspecialchars(LOGO_URL, ENT_QUOTES, 'UTF-8') ?>" alt="ESTOY padel"></div><?php else: ?><div class="logo"><svg width="26" height="26" viewBox="0 0 42 42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc107"/><stop offset="1" stop-color="#ffb300"/></linearGradient></defs><circle cx="21" cy="21" r="19" fill="url(#lg)"/><path d="M7 13c8 4 8 12 0 16M35 13c-8 4-8 12 0 16" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span class="brand">ESTOY <b>padel<sup>®</sup></b></span></div><?php endif; ?>
-  <div class="bar-r"><?= $rolTop ?><a class="city-top" href="?elegir=1" title="Cambiar de ciudad"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span><?= $ciudad ?></span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a><?php if (MOSTRAR_COMO_FUNC): ?><button class="how" id="howBtn" aria-label="¿Cómo funciona?"><span class="how-t">¿Cómo funciona?</span></button><?php endif; ?><button class="pub-top grad" id="pubTop">Quiero jugar</button><?= menuBtnHtml() ?></div>
+  <div class="bar-r"><?= $rolTop ?><a class="city-top" href="?elegir=1" title="Cambiar de ciudad"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span><?= $ciudad ?></span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a><?php if (MOSTRAR_COMO_FUNC): ?><button class="how" id="howBtn" aria-label="¿Cómo funciona?"><span class="how-t">¿Cómo funciona?</span></button><?php endif; ?><?php if (!$esClub): ?><button class="pub-top grad" id="pubTop">Quiero jugar</button><?php endif; ?><?= menuBtnHtml() ?></div>
 </div></div>
 
 <header>
@@ -670,7 +672,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
         <h1><?= $titulo ?></h1>
         <p><?= $subtitulo ?></p>
         <div class="hero-cta">
-          <button type="button" class="hero-btn grad" id="heroPub">Quiero jugar</button>
+          <?php if (!$esClub): ?><button type="button" class="hero-btn grad" id="heroPub">Quiero jugar</button><?php endif; ?>
           <a class="hero-btn sec" href="#jugadores">Ver jugadores <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
         </div>
         <ul class="hero-ok"><li>Gratis</li><li>Sin registrarte</li><li>Tu WhatsApp nunca queda público</li></ul>
@@ -686,14 +688,14 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 <main class="wrap" aria-live="polite">
   <section class="ptds" id="ptds" aria-labelledby="ptdsT">
     <span class="ptds-tag">Publicados por los clubes</span>
-    <div class="ptds-h"><h2 class="jugs-t" id="ptdsT">Partidos que buscan jugador</h2></div>
+    <div class="ptds-h"><h2 class="jugs-t" id="ptdsT">Partidos que buscan jugadores en <b class="jugs-c"><?= $ciudad ?></b></h2></div>
     <p class="ptds-sub">Los clubes de <?= $ciudad ?> publican acá los partidos y americanitos a los que les falta gente. Tocá uno y sumate.</p>
     <div class="chips" id="ptdClubs"></div>
     <div id="ptdList"></div>
     <a class="ptds-club" href="clubes.php"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg></span><span class="pc-tx"><b>¿Sos un club y te falta gente?</b><small>Publicá el partido y se suman jugadores de <?= $ciudad ?></small></span><svg class="pc-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
   </section>
   <section id="jugadores" aria-labelledby="jugsT">
-    <h2 class="jugs-t" id="jugsT">Jugadores disponibles</h2>
+    <h2 class="jugs-t" id="jugsT">Jugadores disponibles en <b class="jugs-c"><?= $ciudad ?></b></h2>
     <p class="jugs-sub">Jugadores que publicaron que están libres para sumarse a un partido.</p>
     <div class="horas">
       <p class="hlab">Horarios · <i class="hl-p" aria-hidden="true"></i> jugadores disponibles · tocá para filtrar</p>
@@ -769,7 +771,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
     <h3>Para el que arma el partido</h3>
     <details><summary>Me falló un jugador, ¿qué hago?</summary>
       <p>Buscá las tarjetas que dicen "Jugador de emergencias", tocá ese texto y después "Llamar de emergencia". Elegís qué le ofrecés: "Yo te pago el 50% de la cancha" o "Yo invito". La oferta va en el mensaje y queda registrada, así que cumplila. El pago lo arreglan entre ustedes: <?= marcaHtml() ?> no cobra.</p></details>
-    <details><summary>¿Qué son los "Partidos que buscan jugador"?</summary>
+    <details><summary>¿Qué son los "Partidos que buscan jugadores"?</summary>
       <p>Son partidos y americanitos que publican los clubes cuando les falta gente: jugadores o parejas. Ya tienen día y hora fijos: tocá uno, "Me sumo" y listo. El club ve tu nivel y te escribe por WhatsApp si te elige. Tu número solo lo ve el club.</p></details>
     <details><summary>Tengo un club, ¿cómo publico partidos?</summary>
       <p>Tocá "Acceso Club" (arriba, al lado de la ciudad) y entrá con el usuario y la contraseña de tu club (se los pedís al administrador de <?= marcaHtml() ?>, es gratis). Ponés día, hora y nivel, y te damos un link corto para pegar en tus grupos de WhatsApp. Ves la lista de los que se suman, con su nivel y un botón para escribirles, y también jugadores del tablero libres a esa hora.</p></details>
@@ -993,15 +995,19 @@ const tarjetaPartido = p => `<article class="card ptc">
          <div class="actions"><a class="wa" href="${esc(p.link)}">Ver partido</a><button type="button" class="del" data-bajar="${p.id}">Bajarme</button></div>`
       : `<div class="actions"><a class="wa" href="${esc(p.link)}">Ver partido y sumarme</a></div>`}
   </article>`;
+// Tarjeta "fantasma" (skeleton) para listas vacías: partidos y jugadores
+const SK_CARD = '<div class="sk-card" aria-hidden="true"><div class="sk-row"><i class="sk sk-pill"></i><i class="sk sk-pill"></i><i class="sk sk-pill sk-c"></i></div><i class="sk sk-t1"></i><i class="sk sk-t2"></i><div class="sk-p"><i class="sk sk-av"></i><div><i class="sk sk-l1"></i><i class="sk sk-l2"></i></div></div><i class="sk sk-btn"></i></div>';
 function renderPartidos(){
   const conPartidos = ptd.clubes.filter(c => c.partidos > 0);
   if (ptdClub && !conPartidos.some(c => c.slug === ptdClub)) ptdClub = null;
   $('ptdClubs').innerHTML = conPartidos.length > 1 ? `<button class="chip" data-club="" aria-pressed="${!ptdClub}">Todos los clubes</button>` + conPartidos.map(c => `<button class="chip" data-club="${esc(c.slug)}" aria-pressed="${ptdClub === c.slug}">${esc(c.nombre)} · ${c.partidos}</button>`).join('') : '';
   requestAnimationFrame(() => bordes($('ptdClubs')));
   const lista = ptd.partidos.filter(p => !ptdClub || p.club_slug === ptdClub);
+  // Sin partidos: grilla de tarjetas skeleton (3 en escritorio, 1 en el celular), como en "Jugadores disponibles".
+  // El texto queda para lectores de pantalla y abajo se ve el acceso "Soy un club" (.ptds-club).
   $('ptdList').innerHTML = lista.length
-    ? `<div class="list">${lista.map(tarjetaPartido).join('')}</div>`
-    : `<div class="ptds-vacio"><span><b>Todavía no hay partidos para ${st.dia === 'manana' ? 'mañana' : 'hoy'}.</b> Cuando un club publique uno al que le falta gente, te sumás desde acá.</span><a href="clubes.php"><i>Soy un club</i></a></div>`;
+    ? `<div class="list${lista.length > 2 ? ' carru' : ''}">${lista.map(tarjetaPartido).join('')}</div>`   // más de 2: carrusel en el celular
+    : `<div class="list sk-list"><p class="sk-sr">Todavía no hay partidos para ${st.dia === 'manana' ? 'mañana' : 'hoy'}.</p>${SK_CARD.repeat(3)}</div>`;
 }
 $('ptdClubs').addEventListener('click', e => { const b = e.target.closest('[data-club]'); if (b) { ptdClub = b.dataset.club || null; renderPartidos(); } });
 $('ptdList').addEventListener('click', e => { const b = e.target.closest('[data-bajar]'); if (b) bajarme(+b.dataset.bajar); });
@@ -1174,9 +1180,12 @@ function renderList(){
   $('count').textContent = `${L.length} ${L.length === 1 ? 'aviso' : 'avisos'}${st.h ? ' disponibles a las ' + st.h + ' hs' : ''}`;
   const conFiltros = !!(st.h || st.m || st.tp || st.lvl);
   // Sin nadie: tarjetas "fantasma" (skeleton) en vez del bloque de texto. Con filtros queda solo el botón para quitarlos.
-  const sk = '<div class="sk-card" aria-hidden="true"><div class="sk-row"><i class="sk sk-pill"></i><i class="sk sk-pill"></i><i class="sk sk-pill sk-c"></i></div><i class="sk sk-t1"></i><i class="sk sk-t2"></i><div class="sk-p"><i class="sk sk-av"></i><div><i class="sk sk-l1"></i><i class="sk sk-l2"></i></div></div><i class="sk sk-btn"></i></div>';
+  // 3 tarjetas en 3 columnas en escritorio; en el celular se ven 2
+  $('list').classList.toggle('sk-jug', !L.length);
+  $('list').classList.toggle('carru', L.length > 2);   // más de 2: carrusel en el celular (se pasa con el dedo)
+  $('list').scrollLeft = 0;
   $('list').innerHTML = L.length ? L.map(card).join('')
-    : `<p class="sk-sr">${conFiltros ? 'Nadie con estos filtros.' : 'Todavía no hay jugadores disponibles.'}</p>${sk}${sk}${conFiltros ? '<button type="button" class="sk-limpiar" data-empty="limpiar">Quitar filtros</button>' : ''}`;
+    : `<p class="sk-sr">${conFiltros ? 'Nadie con estos filtros.' : 'Todavía no hay jugadores disponibles.'}</p>${SK_CARD.repeat(3)}${conFiltros ? '<button type="button" class="sk-limpiar" data-empty="limpiar">Quitar filtros</button>' : ''}`;
 }
 function renderDates(){
   $('dHoy').textContent = fCorta('hoy'); $('dMan').textContent = fCorta('manana');
@@ -1428,9 +1437,10 @@ function sheet(err = ''){
     <div class="nav"><button type="button" data-nav="back">${step ? 'Atrás' : 'Cancelar'}</button><button type="button" class="go" data-nav="next" ${sending ? 'disabled' : ''}>${step === 2 ? (sending ? 'Publicando…' : 'Publicar') : 'Seguir'}</button></div>`;
   $('box').querySelectorAll('input.pin').forEach(pintarPin);
 }
-const openSheet = () => { step = 0; f.h = f.h2 = null; sheet(); $('sheet').classList.add('open'); };
+const ES_CLUB = <?= json_encode($esClub) ?>;   // con sesión de club no se abre "Quiero jugar" (ni por #jugar)
+const openSheet = () => { if (ES_CLUB) return; step = 0; f.h = f.h2 = null; sheet(); $('sheet').classList.add('open'); };
 const closeSheet = () => $('sheet').classList.remove('open');
-$('pubTop').onclick = openSheet; if ($('heroPub')) $('heroPub').onclick = openSheet;
+if ($('pubTop')) $('pubTop').onclick = openSheet; if ($('heroPub')) $('heroPub').onclick = openSheet;
 // Laterales en celular: rotan solos cada 5 s (se pausan si la persona los toca)
 (() => {
   const t = $('latmT'), dots = $('latmDots');

@@ -23,7 +23,7 @@ if ($club) {
 $total   = array_sum(array_map(fn($d) => count($d['partidos']), $dias));
 $tablero = 'index.php' . ($club ? '?c=' . rawurlencode($club['ciudad_slug']) : '');
 $titulo  = $club ? $club['nombre'] . ' · ' . $club['ciudad_nombre'] : 'Club no encontrado';
-$desc    = $club ? ($total ? "{$total} partido" . ($total > 1 ? 's buscan' : ' busca') . " jugador en {$club['nombre']}. Tocá para sumarte." : "Partidos que buscan jugador en {$club['nombre']}.") : MARCA;
+$desc    = $club ? ($total ? "{$total} partido" . ($total > 1 ? 's buscan' : ' busca') . " jugadores en {$club['nombre']}. Tocá para sumarte." : "Partidos que buscan jugadores en {$club['nombre']}.") : MARCA;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -47,12 +47,12 @@ $desc    = $club ? ($total ? "{$total} partido" . ($total > 1 ? 's buscan' : ' b
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="partidos.css?v=11">
-<link rel="stylesheet" href="app.css?v=22"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=23"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
 <div class="bar"><div class="in">
   <a href="<?= $e($tablero) ?>" aria-label="Ir al tablero de ESTOY padel"><?php if (LOGO_URL !== ''): ?><img src="<?= $e(LOGO_URL) ?>" alt="ESTOY padel"><?php else: ?><b>ESTOY padel<sup>®</sup></b><?php endif; ?></a>
-  <div><?= $rolTop ?><?php if ($club): ?><a class="pill" href="<?= $e($tablero) ?>"><?= $e($club['ciudad_nombre']) ?></a><?php endif; ?><?= menuBtnHtml() ?></div>
+  <div><?= $rolTop ?><?php if ($club): ?><a class="pill pill-city" href="<?= $e($tablero) ?>"><?= $e($club['ciudad_nombre']) ?></a><?php endif; ?><?= menuBtnHtml() ?></div>
 </div></div>
 <main>
 <?php if (!$club): ?>
@@ -72,7 +72,7 @@ $desc    = $club ? ($total ? "{$total} partido" . ($total > 1 ? 's buscan' : ' b
           <a class="mini" href="<?= $e($p['link']) ?>"><b><?= $e($p['hora']) ?></b><span><?= $p['formato'] === 'americanito' ? 'Americanito · ' : '' ?><?= $e($p['faltan_txt']) ?> · <?= $e($p['categoria_txt']) ?> · <?= $e($p['tipo_txt']) ?><?= $p['cancha'] ? ' · ' . $e($p['cancha']) : '' ?></span><i>Ver</i></a>
         <?php endforeach; ?></div>
       <?php else: ?>
-        <p class="meta" style="margin:0">No hay partidos buscando jugador.</p>
+        <p class="meta" style="margin:0">No hay partidos buscando jugadores.</p>
       <?php endif; ?>
     </section>
   <?php endforeach; ?>

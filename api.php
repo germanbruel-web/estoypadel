@@ -307,6 +307,11 @@ function handleCreate(array $body): never
     $pdo = getDB();
     global $categorias, $lados, $franjas, $tipos, $estilos;
 
+    // ---- Un club no se publica como jugador ----------------
+    if (clubSesionId() > 0) {
+        json_err('Estás como club: no podés publicarte como jugador. Para eso, salí de la sesión del club.', 403);
+    }
+
     $ciudad = resolverCiudad($pdo, (string) ($body['ciudad'] ?? ''));
     if (!$ciudad) {
         json_err('Elegí una ciudad antes de publicar.');
