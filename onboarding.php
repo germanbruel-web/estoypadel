@@ -4,21 +4,18 @@ declare(strict_types=1);
 //  onboarding.php — Bienvenida de 3 pantallas (primera visita)
 //  Se incluye en index.php y elegir-ciudad.php. Se muestra una sola vez por navegador
 //  (localStorage "pd_onb"); "¿Cómo funciona?" la vuelve a abrir con window.verIntro().
-//  Fotos: img/onb-1..3.webp (recortes livianos 600×800 de la foto del hero, en blanco y negro;
-//  el color lo pone el gradiente de cada pantalla).
+//  Fotos: img/onb-1..3.webp (600×800, livianas). Se muestran en blanco y negro, sin tinte de color.
 // ============================================================
-$topo = '<svg class="onb-topo" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4">'
-      . '<path d="M-20 60c60-30 120 20 180-5s110-60 260-10"/><path d="M-20 95c70-25 115 25 185 0s120-55 255-8"/>'
-      . '<path d="M-20 130c60-20 130 30 190 5s120-50 250-5"/><path d="M-20 170c80-30 120 30 200 4s110-40 240 0"/>'
-      . '<path d="M-20 210c70-20 140 25 200 0s120-35 240 6"/><path d="M-20 250c60-15 130 22 205-2s110-30 235 8"/>'
-      . '<path d="M250 40c30 10 50 40 30 70s-70 20-75-10 15-68 45-60z"/><path d="M255 58c18 6 30 26 17 44s-44 12-47-6 10-42 30-38z"/></g></svg>';
+// Logo de la marca arriba a la izquierda de cada foto (frente a "Saltar"). Decorativo: el diálogo ya se llama "Bienvenida a ESTOY padel".
+$logoOnb = LOGO_URL !== ''
+    ? '<img class="onb-logo" src="' . htmlspecialchars(LOGO_URL, ENT_QUOTES, 'UTF-8') . '" alt="" aria-hidden="true">'
+    : '<span class="onb-logo" aria-hidden="true">' . marcaHtml() . '</span>';
 ?>
 <div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Bienvenida a ESTOY padel" hidden>
   <button type="button" class="onb-skip" id="onbSkip">Saltar</button>
   <div class="onb-track" id="onbTrack">
     <section class="onb-s s1" aria-roledescription="pantalla" aria-label="1 de 3">
-      <div class="onb-art"><img class="onb-foto" data-src="img/onb-1.webp" alt="" width="600" height="800" decoding="async"><?= $topo ?>
-        <div class="onb-ico"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="8" width="40" height="48" rx="6" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M12 32h40M32 8v48" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 3"/><circle cx="43" cy="20" r="5.5" fill="currentColor"/></svg></div>
+      <div class="onb-art"><img class="onb-foto" data-src="img/onb-1.webp?v=2" alt="" width="600" height="800" decoding="async"><?= $logoOnb ?>
       </div>
       <div class="onb-txt">
         <span class="onb-k"><?= marcaHtml() ?></span>
@@ -27,8 +24,7 @@ $topo = '<svg class="onb-topo" viewBox="0 0 400 300" preserveAspectRatio="xMidYM
       </div>
     </section>
     <section class="onb-s s2" aria-roledescription="pantalla" aria-label="2 de 3">
-      <div class="onb-art"><img class="onb-foto" data-src="img/onb-2.webp" alt="" width="600" height="800" decoding="async"><?= $topo ?>
-        <div class="onb-ico"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="26" cy="22" r="9" fill="currentColor"/><path d="M8 54c1.5-11 8.5-17 18-17s16.5 6 18 17z" fill="currentColor"/><path d="M42 10h14a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-8l-6 5v-5a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4z" fill="none" stroke="currentColor" stroke-width="3"/></svg></div>
+      <div class="onb-art"><img class="onb-foto" data-src="img/onb-2.webp?v=2" alt="" width="600" height="800" decoding="async"><?= $logoOnb ?>
       </div>
       <div class="onb-txt">
         <span class="onb-k">Para jugadores</span>
@@ -37,13 +33,12 @@ $topo = '<svg class="onb-topo" viewBox="0 0 400 300" preserveAspectRatio="xMidYM
       </div>
     </section>
     <section class="onb-s s3" aria-roledescription="pantalla" aria-label="3 de 3">
-      <div class="onb-art"><img class="onb-foto" data-src="img/onb-3.webp" alt="" width="600" height="800" decoding="async"><?= $topo ?>
-        <div class="onb-ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l20 7v15c0 14-8.6 24-20 30C20.6 52 12 42 12 28V13z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><path d="M24 31h16M32 23v16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></div>
+      <div class="onb-art"><img class="onb-foto" data-src="img/onb-3.webp?v=2" alt="" width="600" height="800" decoding="async"><?= $logoOnb ?>
       </div>
       <div class="onb-txt">
         <span class="onb-k">Para clubes</span>
         <h2>¿Te falta uno?</h2>
-        <p>Tu partido ya está armado: publicalo, pasá el link y elegí a quién sumar de los que se anotan. <b>Gratis.</b></p>
+        <p>Tu partido ya está armado: publicalo, pasá el link y elegí a quién sumar de los que se anotan.</p>
       </div>
     </section>
   </div>
