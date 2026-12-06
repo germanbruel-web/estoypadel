@@ -207,6 +207,8 @@ if ($method === 'GET') {
         'partido_unjoin' => partidoBajarme($body),
         'partido_panel'  => partidoPanel($body),
         'partido_estado' => partidoEstado($body),
+        'partido_confirmar' => partidoConfirmar($body),
+        'partido_mis'    => partidoMis($body),
         'partido_delete' => partidoBorrar($body),
         default  => json_err('Acción no reconocida.'),
     };

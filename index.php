@@ -287,6 +287,8 @@ header p .ciu{font-weight:700;color:var(--ink);white-space:nowrap}
 .tus-f small{font-size:13px;color:var(--soft)}
 .tus-b{flex:none;border:0;background:var(--fill);color:var(--ink);border-radius:12px;min-height:40px;padding:0 12px;font:inherit;font-size:14px;font-weight:600;text-decoration:none;display:inline-grid;place-items:center;cursor:pointer}
 .tus-b.baja{color:#ff3b30}
+.tus-e{font-weight:700;color:#5ac8fa}.tus-e.ok{color:#8ee04a}.tus-e.off{color:var(--soft)}
+.ptc-yo.ok{color:#8ee04a;background:#8ee04a14;border-color:#8ee04a40}.ptc-yo.off{color:var(--soft);background:#ffffff0a;border-color:#ffffff1f}
 .ptds-vacio{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--limaF);box-shadow:inset 0 0 0 1px #c6f43240;color:#eef8d0;font-size:15px;text-decoration:none}
 .ptds-vacio b{color:var(--ink)}.ptds-vacio span{flex:1}.ptds-vacio i{font-style:normal;color:var(--lima);font-weight:700;white-space:nowrap}
 .ptds-vacio a{text-decoration:none}
@@ -979,6 +981,7 @@ async function cargarPartidos(){
     if (j.ok) ptd = j.data;
   } catch {}
   renderPartidos();
+  actualizarEstados();
 }
 const VERI = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9L3.2 15.8l1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const logoClub = p => /^uploads\/club-[a-f0-9]{16}\.(jpg|png|webp|gif)$/.test(p.club_logo || '')
@@ -993,8 +996,8 @@ const tarjetaPartido = p => `<article class="card ptc">
       <div class="desde">Le ${p.faltan === 1 ? 'falta' : 'faltan'} ${esc(p.faltan_cuantos)} para completar el ${p.formato === 'americanito' ? 'americanito' : 'partido'}</div></div></div>
     ${p.sumados ? `<div class="ptc-s">Ya se ${p.sumados === 1 ? 'sumó 1 jugador' : 'sumaron ' + p.sumados + ' jugadores'}</div>` : ''}
     ${sumados.get()[p.id]
-      ? `<div class="ptc-yo">${TILDE}Ya te sumaste${sumados.get()[p.id].hora ? ` · propusiste las ${esc(sumados.get()[p.id].hora)}` : ''}</div>
-         <div class="actions"><a class="wa" href="${esc(p.link)}">Ver partido</a><button type="button" class="del" data-bajar="${p.id}">Bajarme</button></div>`
+      ? `<div class="ptc-yo${estadoCls(sumados.get()[p.id])}">${TILDE}Ya te sumaste · ${esc(estadoTxt(sumados.get()[p.id]))}</div>
+         <div class="actions"><a class="wa" href="${esc(p.link)}">Ver partido</a><button type="button" class="del" data-bajar="${p.id}">${enJuego(sumados.get()[p.id]) ? 'Bajarme' : 'Quitar'}</button></div>`
       : `<div class="actions"><a class="wa" href="${esc(p.link)}">Ver partido y sumarme</a></div>`}
   </article>`;
 // Tarjeta "fantasma" (skeleton) para listas vacías: partidos y jugadores
@@ -1014,17 +1017,41 @@ function renderPartidos(){
 $('ptdClubs').addEventListener('click', e => { const b = e.target.closest('[data-club]'); if (b) { ptdClub = b.dataset.club || null; renderPartidos(); } });
 $('ptdList').addEventListener('click', e => { const b = e.target.closest('[data-bajar]'); if (b) bajarme(+b.dataset.bajar); });
 
-/* ---- Partidos a los que me sumé (desde este celular): {id: {token, hora, club, fecha, hp, link}} ---- */
+/* ---- Partidos a los que me sumé (desde este celular): {id: {token, hora, club, fecha, hp, link, estado}} ---- */
 const sumados = {
   get(){ try { return JSON.parse(localStorage.getItem('pd_sumados') || '{}') || {}; } catch { return {}; } },
   set(o){ try { localStorage.setItem('pd_sumados', JSON.stringify(o)); } catch {} },
 };
+// Estado que pone el club: esperando, confirmado, no quedaste (descartado o se completó) o confirmado en otro a esa hora
+const ESTADOS = {pendiente: 'Esperando al club', confirmado: 'Confirmado', descartado: 'No quedaste', sin_lugar: 'No quedaste', liberado: 'Te confirmaron en otro'};
+const estadoDe = v => v?.estado in ESTADOS ? v.estado : 'pendiente';
+const estadoTxt = v => ESTADOS[estadoDe(v)];
+const enJuego = v => ['pendiente', 'confirmado'].includes(estadoDe(v));
+const estadoCls = v => ({confirmado: ' ok', pendiente: ''})[estadoDe(v)] ?? ' off';
+// Pregunta al servidor cómo quedó cada uno (una vez por carga del tablero; en la demo no hay nada guardado)
+let estadosPedidos = false;
+async function actualizarEstados(forzar = false){
+  if (CONFIG.demo || (estadosPedidos && !forzar)) return;
+  const s = sumados.get(), ids = Object.keys(s).slice(0, 20);
+  if (!ids.length) return;
+  estadosPedidos = true;
+  try {
+    const r = await fetch('api.php', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'partido_mis', mis: ids.map(id => ({id: +id, token: s[id].token || ''}))})});
+    const j = await r.json(); if (!j.ok) return;
+    let cambio = false;
+    for (const id of ids) { const e = j.data.estados[id]; if (e && e !== 'no_esta' && e !== s[id].estado) { s[id].estado = e; cambio = true; } }
+    if (!cambio) return;
+    sumados.set(s); renderPartidos(); if ($('dlgTus').open) pintarTus(false);
+  } catch {}
+}
 const TILDE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 // ¿Ya terminó? (fecha y hora del partido + lo que dura). Sin fecha guardada no se puede saber: se deja.
 const terminado = s => !!(s.fecha && s.hp) && Date.now() > new Date(`${s.fecha}T${s.hp}:00`).getTime() + CONFIG.duracion * 60000;
 async function bajarme(id){
-  if (!confirm('¿Te bajás de este partido? El club deja de verte en la lista.')) return;
   const s = sumados.get();
+  // Si ya no está en juego (no quedaste o te confirmaron en otro), solo se quita de este celular
+  if (!enJuego(s[id])) { delete s[id]; sumados.set(s); renderPartidos(); if ($('dlgTus').open) pintarTus(false); return; }
+  if (!confirm(estadoDe(s[id]) === 'confirmado' ? '¿Te bajás? Ya te habían confirmado: el club va a buscar a otro.' : '¿Te bajás de este partido? El club deja de verte en la lista.')) return;
   try {
     const r = await fetch('api.php', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'partido_unjoin', id, token: s[id]?.token || ''})});
     const j = await r.json();
@@ -1035,7 +1062,8 @@ async function bajarme(id){
 }
 
 /* ---- "Jugador · <nombre>": Tus partidos ---- */
-async function pintarTus(){
+async function pintarTus(consultar = true){
+  if (consultar) actualizarEstados(true);
   const y = yo.get(), lista = $('tusLista');
   $('tusYo').textContent = y.n ? [y.n, LV[y.c1] ?? y.c1, sideTxt(y.s1 || '')].filter(Boolean).join(' · ') : 'Estás como jugador en este celular.';
   // Partidos: los guardados al sumarte. Los de antes (sin datos) se completan con los del tablero cargado.
@@ -1044,11 +1072,11 @@ async function pintarTus(){
   if (cambio) sumados.set(s);
   const ps = Object.entries(s).map(([id, v]) => {
     const p = ptd.partidos.find(x => x.id === +id);
-    return v.club ? {id: +id, ...v} : p ? {id: +id, club: p.club, fecha: p.fecha, hp: p.hora, link: p.link, hora: v.hora} : null;
+    return v.club ? {id: +id, ...v} : p ? {id: +id, club: p.club, fecha: p.fecha, hp: p.hora, link: p.link, hora: v.hora, estado: v.estado} : null;
   }).filter(Boolean).sort((a, b) => (a.fecha + a.hp).localeCompare(b.fecha + b.hp));
   const cuando = f => f === fechaISO('hoy') ? 'Hoy' : f === fechaISO('manana') ? 'Mañana' : f.split('-').reverse().slice(0, 2).join('/');
-  const filaP = p => `<div class="tus-f"><a class="tus-i" href="${esc(p.link)}" title="Ver el partido"><b>${esc(p.hp)}</b><span><strong>${esc(p.club)}</strong><small>${cuando(p.fecha)}${p.hora ? ` · propusiste las ${esc(p.hora)}` : ''} · Ver partido</small></span></a>
-    <button type="button" class="tus-b baja" data-bajar="${p.id}">Bajarme</button></div>`;
+  const filaP = p => `<div class="tus-f"><a class="tus-i" href="${esc(p.link)}" title="Ver el partido"><b>${esc(p.hp)}</b><span><strong>${esc(p.club)}</strong><small>${cuando(p.fecha)} · <span class="tus-e${estadoCls(p)}">${esc(estadoTxt(p))}</span></small></span></a>
+    <button type="button" class="tus-b baja" data-bajar="${p.id}">${enJuego(p) ? 'Bajarme' : 'Quitar'}</button></div>`;
   lista.innerHTML = `<h4>Te sumaste a</h4>${ps.length ? ps.map(filaP).join('') : '<p class="hint" style="margin:0 0 6px">Todavía a ninguno desde este celular. Los partidos de los clubes están en el tablero.</p>'}<div id="tusAv"></div>`;
   // Avisos propios ("Estoy disponible"): se buscan en hoy y mañana
   const mios = store.get();

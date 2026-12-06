@@ -561,6 +561,16 @@ function crearEsquema(PDO $pdo): void
     ");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_post_partido ON postulaciones(partido_id)");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_post_ip ON postulaciones(ip_hash, creado_en)");
+    // Estado de cada sumado (pendiente · confirmado · descartado · sin_lugar · liberado). Ver POST_ESTADOS en lib-partidos.php
+    $colsPost = array_column($pdo->query("PRAGMA table_info(postulaciones)")->fetchAll(), 'name');
+    if (!in_array('estado', $colsPost, true))       $pdo->exec("ALTER TABLE postulaciones ADD COLUMN estado TEXT NOT NULL DEFAULT 'pendiente'");
+    if (!in_array('liberado_por', $colsPost, true)) $pdo->exec("ALTER TABLE postulaciones ADD COLUMN liberado_por INTEGER");
+    if (!in_array('estado_en', $colsPost, true))    $pdo->exec("ALTER TABLE postulaciones ADD COLUMN estado_en TEXT");
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_post_wa ON postulaciones(whatsapp, estado)");
+    // Historial de confirmaciones: huella del WhatsApp, nunca el número (sobrevive a la limpieza de partidos vencidos)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS confirmaciones (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, wa_hash TEXT NOT NULL, club_id INTEGER, creado_en TEXT NOT NULL)");
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_conf_wa ON confirmaciones(wa_hash)");
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_conf_post ON confirmaciones(post_id)");
 }
 
 /** Usuario de Instagram inventado a partir del nombre (solo para avisos demo). */

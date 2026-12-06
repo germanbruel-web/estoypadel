@@ -15,6 +15,13 @@ require_once __DIR__ . '/db.php';
 const PARTIDOS_LIMITE_DIA_CLUB   = 40;  // partidos por día de un mismo club
 const POSTULACIONES_MAX          = 30;  // jugadores que se pueden sumar a un mismo partido
 const POSTULACIONES_LIMITE_IP    = 20;  // veces que una conexión se puede sumar por día
+const SOLAPADOS_MAX              = 3;   // partidos que se pisan en los que un jugador puede estar esperando a la vez
+/**
+ * Estado de cada jugador sumado (postulaciones.estado):
+ * pendiente (esperando al club) · confirmado / descartado (lo decide el club) ·
+ * sin_lugar (el partido se completó) · liberado (lo confirmaron en otro partido a esa hora; liberado_por = esa postulación)
+ */
+const POST_ESTADOS = ['pendiente', 'confirmado', 'descartado', 'sin_lugar', 'liberado'];
 /** Formatos y cuántos pueden faltar: un partido es de 4 (hasta 3 jugadores o 1 pareja); un americanito, hasta 16 o 4 parejas */
 const FORMATOS     = ['partido' => 'Partido', 'americanito' => 'Americanito'];
 const FALTAN_MAX   = ['partido' => ['jugador' => 3, 'pareja' => 1], 'americanito' => ['jugador' => 16, 'pareja' => 4]];
@@ -179,7 +186,8 @@ function horaFin(string $fecha, string $hora): string
 const PARTIDO_SELECT = "
     SELECT p.*, cl.nombre AS club_nombre, cl.slug AS club_slug, cl.logo AS club_logo,
            ci.slug AS ciudad_slug, ci.nombre AS ciudad_nombre, COALESCE(ci.demo, 0) AS ciudad_demo,
-           (SELECT COUNT(*) FROM postulaciones po WHERE po.partido_id = p.id) AS sumados
+           (SELECT COUNT(*) FROM postulaciones po WHERE po.partido_id = p.id AND po.estado IN ('pendiente', 'confirmado')) AS sumados,
+           (SELECT COUNT(*) FROM postulaciones po WHERE po.partido_id = p.id AND po.estado = 'confirmado') AS confirmados
     FROM partidos p
     LEFT JOIN clubes cl ON cl.id = p.club_id
     LEFT JOIN ciudades ci ON ci.id = p.ciudad_id";
@@ -235,7 +243,8 @@ function partidoPublico(array $p): array
         'tipo'       => $p['tipo'],
         'tipo_txt'   => $tipos[$p['tipo']] ?? $p['tipo'],
         'estado'     => $p['estado'],
-        'sumados'    => (int) $p['sumados'],
+        'sumados'    => (int) $p['sumados'],          // esperando + confirmados
+        'confirmados'=> (int) ($p['confirmados'] ?? 0),
         'organizador'=> $p['verificado'] ? $club : explode(' ', trim($p['organizador']))[0],
         'ciudad'     => $p['ciudad_slug'] ?? null,
     ];
@@ -495,6 +504,76 @@ function limpiarPartidosVencidos(PDO $pdo): void
 function nombreValido(string $n): bool { return mb_strlen($n) >= 3 && str_contains($n, ' '); }
 
 // ============================================================
+//  Confirmación de jugadores (estado de cada postulación)
+// ============================================================
+function minutosDelDia(string $h): int { $p = explode(':', $h); return (int) $p[0] * 60 + (int) ($p[1] ?? 0); }
+
+/** Personas que hacen falta para cerrar el partido: una pareja son dos */
+function necesarios(array $p): int { return (int) $p['faltan'] * (($p['faltan_tipo'] ?? 'jugador') === 'pareja' ? 2 : 1); }
+
+/** Huella del WhatsApp para el historial (no se guarda el número) */
+function huellaWa(string $wa): string { return hash('sha256', IP_SALT . 'wa:' . $wa); }
+
+/**
+ * Otras anotaciones del mismo WhatsApp en partidos que se pisan con este:
+ * mismo día, no vencidos, y que empiezan a menos de DURACION_PARTIDO_MIN de diferencia.
+ */
+function solapadas(PDO $pdo, string $wa, string $fecha, string $hora, int $excluirPartido, array $estados = ['pendiente', 'confirmado']): array
+{
+    $in = implode(',', array_fill(0, count($estados), '?'));
+    $q = $pdo->prepare("SELECT po.id, po.estado, po.partido_id, pa.hora FROM postulaciones po JOIN partidos pa ON pa.id = po.partido_id
+                        WHERE po.whatsapp = ? AND pa.fecha_juego = ? AND pa.id <> ? AND pa.expira_en >= ? AND po.estado IN ($in)");
+    $q->execute([$wa, $fecha, $excluirPartido, date('Y-m-d H:i:s'), ...$estados]);
+    $base = minutosDelDia($hora);
+    return array_values(array_filter($q->fetchAll(), fn($r) => abs(minutosDelDia($r['hora']) - $base) < DURACION_PARTIDO_MIN));
+}
+
+function contarConfirmados(PDO $pdo, int $partidoId): int
+{
+    $q = $pdo->prepare("SELECT COUNT(*) FROM postulaciones WHERE partido_id = :p AND estado = 'confirmado'");
+    $q->execute([':p' => $partidoId]);
+    return (int) $q->fetchColumn();
+}
+
+/**
+ * Deshace lo que trajo una confirmación: a los partidos de los que se lo bajó solo, vuelve como pendiente
+ * (si siguen abiertos y no empezaron); en los demás queda sin lugar. Y sale del historial.
+ */
+function soltarConfirmado(PDO $pdo, int $postId): void
+{
+    $a = date('Y-m-d H:i:s');
+    $pdo->prepare("UPDATE postulaciones SET estado = 'pendiente', liberado_por = NULL, estado_en = :a
+                   WHERE liberado_por = :id AND estado = 'liberado'
+                     AND partido_id IN (SELECT id FROM partidos WHERE estado = 'abierto' AND expira_en >= :a AND (fecha_juego || ' ' || hora || ':00') > :a)")
+        ->execute([':id' => $postId, ':a' => $a]);
+    $pdo->prepare("UPDATE postulaciones SET estado = 'sin_lugar', liberado_por = NULL, estado_en = :a WHERE liberado_por = :id AND estado = 'liberado'")
+        ->execute([':id' => $postId, ':a' => $a]);
+    $pdo->prepare("DELETE FROM confirmaciones WHERE post_id = :id")->execute([':id' => $postId]);
+}
+
+/**
+ * Después de cambiar confirmados: si se llegó a los que faltaban, el partido se cierra solo y los que esperaban
+ * quedan sin lugar; si se bajó de esa cantidad (deshacer o un confirmado que se bajó), se vuelve a abrir.
+ * Si el club lo cerró a mano con menos confirmados, no se reabre por un "No".
+ */
+function ajustarCupo(PDO $pdo, array $p, int $antes): void
+{
+    $despues = contarConfirmados($pdo, (int) $p['id']);
+    $nec = necesarios($p);
+    $q = $pdo->prepare("SELECT estado FROM partidos WHERE id = :id");
+    $q->execute([':id' => $p['id']]);
+    $estado = (string) $q->fetchColumn();
+    $a = date('Y-m-d H:i:s');
+    if ($despues >= $nec && $antes < $nec && $estado === 'abierto') {
+        $pdo->prepare("UPDATE partidos SET estado = 'completo' WHERE id = :id")->execute([':id' => $p['id']]);
+        $pdo->prepare("UPDATE postulaciones SET estado = 'sin_lugar', estado_en = :a WHERE partido_id = :id AND estado = 'pendiente'")->execute([':id' => $p['id'], ':a' => $a]);
+    } elseif ($despues < $nec && $antes >= $nec && $estado === 'completo') {
+        $pdo->prepare("UPDATE partidos SET estado = 'abierto' WHERE id = :id")->execute([':id' => $p['id']]);
+        $pdo->prepare("UPDATE postulaciones SET estado = 'pendiente', estado_en = :a WHERE partido_id = :id AND estado = 'sin_lugar'")->execute([':id' => $p['id'], ':a' => $a]);
+    }
+}
+
+// ============================================================
 //  GET api.php?partidos=1&ciudad=..&dia=hoy|manana[&club=slug]
 // ============================================================
 function partidosListar(): never
@@ -624,9 +703,22 @@ function partidoSumarme(array $body): never
     if (estaBloqueado($pdo, $wa, $ipHash, $esLocal, dispositivoHashes($body))) {
         json_err('No pudimos sumarte. Si creés que es un error, escribile al administrador.', 403);
     }
-    $ya = $pdo->prepare("SELECT id FROM postulaciones WHERE partido_id = :p AND whatsapp = :w");
+    $ya = $pdo->prepare("SELECT id, estado FROM postulaciones WHERE partido_id = :p AND whatsapp = :w");
     $ya->execute([':p' => $p['id'], ':w' => $wa]);
-    $existe = $ya->fetchColumn();
+    $fila = $ya->fetch() ?: null;
+    $existe = $fila ? (int) $fila['id'] : 0;
+    // Si el club ya dijo que no, se respeta
+    if ($fila && $fila['estado'] === 'descartado') json_err('El club ya eligió a otros jugadores para este partido. Probá con otro.', 409);
+    $estado = $fila && $fila['estado'] === 'confirmado' ? 'confirmado' : 'pendiente';
+
+    // Misma hora: hasta SOLAPADOS_MAX anotaciones esperando; si ya te confirmaron en otro, no.
+    // Cuando un club te confirma, te bajamos solo de los otros (ver partidoConfirmar).
+    $otras = solapadas($pdo, $wa, $p['fecha_juego'], $p['hora'], (int) $p['id']);
+    $esperando = count(array_filter($otras, fn($o) => $o['estado'] === 'pendiente'));
+    if ($estado !== 'confirmado') {
+        if (array_filter($otras, fn($o) => $o['estado'] === 'confirmado')) json_err('Ya estás confirmado en otro partido a esa hora.', 409);
+        if ($esperando >= SOLAPADOS_MAX) json_err('Ya estás anotado en ' . SOLAPADOS_MAX . ' partidos a esta hora. Bajate de alguno para sumarte a este.', 409);
+    }
     if (!$existe) {
         if ((int) $p['sumados'] >= POSTULACIONES_MAX) json_err('Ya se sumaron muchos jugadores a este partido.', 409);
         if (!$esLocal) {
@@ -639,15 +731,20 @@ function partidoSumarme(array $body): never
     $token = bin2hex(random_bytes(16));
     if ($existe) {
         // Ya se había sumado (quizás desde otro celular): se actualizan sus datos
-        $pdo->prepare("UPDATE postulaciones SET nombre = :n, categoria = :c, lado = :l, hora_propuesta = :h, token_hash = :t WHERE id = :id")
-            ->execute([':n' => $nombre, ':c' => $categoria, ':l' => $lado, ':h' => $hora, ':t' => hashToken($token), ':id' => $existe]);
+        // (si había quedado sin lugar o liberado y el partido sigue abierto, vuelve a esperar)
+        $pdo->prepare("UPDATE postulaciones SET nombre = :n, categoria = :c, lado = :l, hora_propuesta = :h, token_hash = :t,
+                              estado = :e, liberado_por = CASE WHEN :e = 'pendiente' THEN NULL ELSE liberado_por END,
+                              estado_en = CASE WHEN estado <> :e THEN :a ELSE estado_en END WHERE id = :id")
+            ->execute([':n' => $nombre, ':c' => $categoria, ':l' => $lado, ':h' => $hora, ':t' => hashToken($token), ':e' => $estado,
+                       ':a' => date('Y-m-d H:i:s'), ':id' => $existe]);
     } else {
         $pdo->prepare("INSERT INTO postulaciones (partido_id, nombre, categoria, lado, whatsapp, hora_propuesta, token_hash, ip_hash, creado_en)
                        VALUES (:p, :n, :c, :l, :w, :h, :t, :i, :cr)")
             ->execute([':p' => $p['id'], ':n' => $nombre, ':c' => $categoria, ':l' => $lado, ':w' => $wa, ':h' => $hora,
                        ':t' => hashToken($token), ':i' => $ipHash, ':cr' => date('Y-m-d H:i:s')]);
     }
-    json_ok(['token' => $token, 'hora' => $hora]);
+    // solapados: en cuántos otros partidos que se pisan está esperando (para avisarle que lo bajamos solo)
+    json_ok(['token' => $token, 'hora' => $hora, 'estado' => $estado, 'solapados' => $esperando]);
 }
 
 // ============================================================
@@ -768,9 +865,43 @@ function partidoBajarme(array $body): never
 {
     $pdo = getDB();
     $t = preg_replace('/[^a-f0-9]/', '', (string) ($body['token'] ?? ''));
-    $q = $pdo->prepare("DELETE FROM postulaciones WHERE partido_id = :p AND token_hash = :t");
+    $q = $pdo->prepare("SELECT id, estado, partido_id FROM postulaciones WHERE partido_id = :p AND token_hash = :t");
     $q->execute([':p' => (int) ($body['id'] ?? 0), ':t' => hashToken($t)]);
-    json_ok(['bajado' => $q->rowCount() > 0]);
+    $s = $q->fetch();
+    if (!$s) json_ok(['bajado' => false]);
+    $pdo->beginTransaction();
+    $antes = contarConfirmados($pdo, (int) $s['partido_id']);
+    if ($s['estado'] === 'confirmado') soltarConfirmado($pdo, (int) $s['id']);
+    $pdo->prepare("DELETE FROM postulaciones WHERE id = :id")->execute([':id' => $s['id']]);
+    // Si era uno de los confirmados y el partido se había cerrado, se vuelve a abrir
+    $p = $pdo->prepare("SELECT * FROM partidos WHERE id = :id");
+    $p->execute([':id' => $s['partido_id']]);
+    if ($pa = $p->fetch()) ajustarCupo($pdo, $pa, $antes);
+    $pdo->commit();
+    json_ok(['bajado' => true]);
+}
+
+// ============================================================
+//  POST action=partido_mis — Estado de mis anotaciones (jugador)
+//  Recibe hasta 20 {id, token} guardados en el celular. Solo devuelve el estado de cada uno.
+// ============================================================
+function partidoMis(array $body): never
+{
+    $pdo = getDB();
+    $items = array_slice(is_array($body['mis'] ?? null) ? $body['mis'] : [], 0, 20);
+    $q = $pdo->prepare("SELECT po.estado FROM postulaciones po JOIN partidos pa ON pa.id = po.partido_id
+                        WHERE po.partido_id = :p AND po.token_hash = :t AND pa.expira_en >= :a");
+    $out = [];
+    foreach ($items as $it) {
+        if (!is_array($it)) continue;
+        $id = (int) ($it['id'] ?? 0);
+        $t = preg_replace('/[^a-f0-9]/', '', (string) ($it['token'] ?? ''));
+        if ($id <= 0 || $t === '') continue;
+        $q->execute([':p' => $id, ':t' => hashToken($t), ':a' => date('Y-m-d H:i:s')]);
+        $e = $q->fetchColumn();
+        $out[(string) $id] = in_array($e, POST_ESTADOS, true) ? $e : 'no_esta';
+    }
+    json_ok(['estados' => (object) $out]);
 }
 
 /** Solo el club que publicó el partido, con su sesión abierta (ver gestionaPartido) */
@@ -790,17 +921,44 @@ function autorizarPartido(PDO $pdo, array $body): array
 // ============================================================
 function partidoPanel(array $body): never
 {
-    global $lados, $categorias;
     $pdo = getDB();
     [$p, $nuevo] = autorizarPartido($pdo, $body);
-    $pub = partidoPublico(buscarPartido($pdo, (int) $p['id']));
+    json_ok(datosPanel($pdo, $p) + ['token' => $nuevo]);
+}
 
-    $q = $pdo->prepare("SELECT id, nombre, categoria, lado, whatsapp, hora_propuesta, creado_en FROM postulaciones WHERE partido_id = :p ORDER BY creado_en");
+/**
+ * Lo que ve el club en su partido: quiénes se sumaron, con su estado y señales para elegir rápido
+ * (nivel comparado con el partido, cuántas veces ya lo confirmaron y en cuántos otros partidos a esa hora está anotado),
+ * y jugadores del tablero libres a esa hora.
+ */
+function datosPanel(PDO $pdo, array $p): array
+{
+    global $lados, $categorias;
+    $pub = partidoPublico(buscarPartido($pdo, (int) $p['id']));
+    $orden = array_flip(array_keys($categorias));
+    $nivelP = $orden[$p['categoria']] ?? null;
+
+    $q = $pdo->prepare("SELECT id, nombre, categoria, lado, whatsapp, hora_propuesta, estado, creado_en FROM postulaciones WHERE partido_id = :p ORDER BY creado_en");
     $q->execute([':p' => $p['id']]);
-    $sumados = array_map(fn($s) => [
-        'id' => (int) $s['id'], 'nombre' => $s['nombre'], 'categoria' => $categorias[$s['categoria']] ?? $s['categoria'],
-        'lado' => $lados[$s['lado']] ?? $s['lado'], 'whatsapp' => $s['whatsapp'], 'hora' => $s['hora_propuesta'],
-    ], $q->fetchAll());
+    $hist = $pdo->prepare("SELECT COUNT(*) FROM confirmaciones WHERE wa_hash = :w AND post_id <> :id");
+    $sumados = [];
+    foreach ($q->fetchAll() as $s) {
+        $dif = $nivelP !== null && isset($orden[$s['categoria']]) ? $orden[$s['categoria']] - $nivelP : null;
+        $hist->execute([':w' => huellaWa($s['whatsapp']), ':id' => $s['id']]);
+        $sumados[] = [
+            'id' => (int) $s['id'], 'nombre' => $s['nombre'], 'categoria' => $categorias[$s['categoria']] ?? $s['categoria'],
+            'lado' => $lados[$s['lado']] ?? $s['lado'], 'whatsapp' => $s['whatsapp'], 'hora' => $s['hora_propuesta'],
+            'estado' => in_array($s['estado'], POST_ESTADOS, true) ? $s['estado'] : 'pendiente',
+            'nivel_dif' => $dif,                       // 0 = su nivel; +1 = uno arriba; -2 = dos abajo
+            'jugados' => (int) $hist->fetchColumn(),   // veces que ya lo confirmaron (cualquier club)
+            // en cuántos otros partidos a esta hora está esperando (solo el número, nunca dónde)
+            'otros' => $s['estado'] === 'pendiente' ? count(solapadas($pdo, $s['whatsapp'], $p['fecha_juego'], $p['hora'], (int) $p['id'], ['pendiente'])) : 0,
+        ];
+    }
+    // Confirmados primero; después los que esperan, los de nivel más parecido antes; al final los que ya no están en juego
+    $peso = ['confirmado' => 0, 'pendiente' => 1, 'descartado' => 2, 'sin_lugar' => 2, 'liberado' => 3];
+    usort($sumados, fn($a, $b) => [$peso[$a['estado']], $a['estado'] === 'pendiente' ? abs($a['nivel_dif'] ?? 9) : 0]
+                               <=> [$peso[$b['estado']], $b['estado'] === 'pendiente' ? abs($b['nivel_dif'] ?? 9) : 0]);
 
     // Jugadores del tablero libres a esa hora en la ciudad (los de su nivel primero). Sin WhatsApp:
     // se contactan con el flujo común de "Contactar", que queda registrado y con límite.
@@ -816,8 +974,54 @@ function partidoPanel(array $body): never
         'lado' => $lados[$d['lado1']] ?? $d['lado1'], 'desde' => $d['franja'], 'hasta' => $d['hasta'],
     ], $q->fetchAll());
 
-    json_ok(['partido' => $pub, 'sumados' => $sumados, 'sugeridos' => $sugeridos,
-             'organizador' => $p['organizador'], 'whatsapp' => substr($p['whatsapp'], 3), 'token' => $nuevo]);
+    return ['partido' => $pub, 'sumados' => $sumados, 'sugeridos' => $sugeridos, 'necesarios' => necesarios($p),
+            'organizador' => $p['organizador'], 'whatsapp' => substr($p['whatsapp'], 3)];
+}
+
+// ============================================================
+//  POST action=partido_confirmar — El club confirma, descarta o deshace (solo el club del partido)
+//  {id, post, decision: confirmado|descartado|pendiente}
+// ============================================================
+function partidoConfirmar(array $body): never
+{
+    $pdo = getDB();
+    [$p, $nuevo] = autorizarPartido($pdo, $body);
+    $decision = (string) ($body['decision'] ?? '');
+    if (!in_array($decision, ['confirmado', 'descartado', 'pendiente'], true)) json_err('Decisión inválida.');
+    $q = $pdo->prepare("SELECT * FROM postulaciones WHERE id = :id AND partido_id = :p");
+    $q->execute([':id' => (int) ($body['post'] ?? 0), ':p' => $p['id']]);
+    $s = $q->fetch();
+    if (!$s) json_err('Ese jugador ya no está en la lista: se bajó.', 404);
+    if ($s['estado'] === $decision) json_ok(datosPanel($pdo, $p) + ['token' => $nuevo]);
+
+    $a = date('Y-m-d H:i:s');
+    $pdo->beginTransaction();
+    $antes = contarConfirmados($pdo, (int) $p['id']);
+    if ($decision === 'confirmado') {
+        if ($antes >= necesarios($p)) {
+            $pdo->rollBack();
+            json_err('Ya confirmaste a todos los que faltaban. Deshacé uno para cambiarlo.', 409);
+        }
+        // Dos clubes a la vez: el primero que confirma se lo queda
+        if (solapadas($pdo, $s['whatsapp'], $p['fecha_juego'], $p['hora'], (int) $p['id'], ['confirmado'])) {
+            $pdo->rollBack();
+            json_err('Lo confirmó otro club para esa hora. Elegí a otro.', 409);
+        }
+        $pdo->prepare("UPDATE postulaciones SET estado = 'confirmado', liberado_por = NULL, estado_en = :a WHERE id = :id")->execute([':a' => $a, ':id' => $s['id']]);
+        // Lo bajamos solo de los otros partidos que se pisan
+        $libera = $pdo->prepare("UPDATE postulaciones SET estado = 'liberado', liberado_por = :por, estado_en = :a WHERE id = :id AND estado = 'pendiente'");
+        foreach (solapadas($pdo, $s['whatsapp'], $p['fecha_juego'], $p['hora'], (int) $p['id'], ['pendiente']) as $o) {
+            $libera->execute([':por' => $s['id'], ':a' => $a, ':id' => $o['id']]);
+        }
+        $pdo->prepare("INSERT INTO confirmaciones (post_id, wa_hash, club_id, creado_en) VALUES (:id, :w, :c, :a)")
+            ->execute([':id' => $s['id'], ':w' => huellaWa($s['whatsapp']), ':c' => $p['club_id'], ':a' => $a]);
+    } else {
+        if ($s['estado'] === 'confirmado') soltarConfirmado($pdo, (int) $s['id']);
+        $pdo->prepare("UPDATE postulaciones SET estado = :e, liberado_por = NULL, estado_en = :a WHERE id = :id")->execute([':e' => $decision, ':a' => $a, ':id' => $s['id']]);
+    }
+    ajustarCupo($pdo, $p, $antes);
+    $pdo->commit();
+    json_ok(datosPanel($pdo, $p) + ['token' => $nuevo]);
 }
 
 // ============================================================
@@ -829,7 +1033,13 @@ function partidoEstado(array $body): never
     [$p, $nuevo] = autorizarPartido($pdo, $body);
     $estado = (string) ($body['estado'] ?? '');
     if (!in_array($estado, ['abierto', 'completo'], true)) json_err('Estado inválido.');
+    $pdo->beginTransaction();
     $pdo->prepare("UPDATE partidos SET estado = :e WHERE id = :id")->execute([':e' => $estado, ':id' => $p['id']]);
+    // Al cerrarlo, los que esperaban quedan sin lugar; al reabrirlo, vuelven a esperar
+    [$de, $a] = $estado === 'completo' ? ['pendiente', 'sin_lugar'] : ['sin_lugar', 'pendiente'];
+    $pdo->prepare("UPDATE postulaciones SET estado = :a, estado_en = :t WHERE partido_id = :id AND estado = :de")
+        ->execute([':a' => $a, ':t' => date('Y-m-d H:i:s'), ':id' => $p['id'], ':de' => $de]);
+    $pdo->commit();
     json_ok(['estado' => $estado, 'token' => $nuevo]);
 }
 
@@ -840,7 +1050,13 @@ function partidoBorrar(array $body): never
 {
     $pdo = getDB();
     [$p] = autorizarPartido($pdo, $body);
+    $pdo->beginTransaction();
+    // A los confirmados acá, se les devuelven los otros partidos de los que los habíamos bajado
+    $q = $pdo->prepare("SELECT id FROM postulaciones WHERE partido_id = :id AND estado = 'confirmado'");
+    $q->execute([':id' => $p['id']]);
+    foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $postId) soltarConfirmado($pdo, (int) $postId);
     $pdo->prepare("DELETE FROM postulaciones WHERE partido_id = :id")->execute([':id' => $p['id']]);
     $pdo->prepare("DELETE FROM partidos WHERE id = :id")->execute([':id' => $p['id']]);
+    $pdo->commit();
     json_ok(['borrado' => (int) $p['id']]);
 }

@@ -97,7 +97,7 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="partidos.css?v=11">
+<link rel="stylesheet" href="partidos.css?v=12">
 <link rel="stylesheet" href="app.css?v=24"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
@@ -204,16 +204,20 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
 
   <!-- Jugador: ya me sumé -->
   <section class="box hidden" id="yaSumado" aria-live="polite">
-    <div class="ok-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div class="ok-ico" id="yaIco"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <span class="tag oro" id="yaTag">Esperando al club</span>
+    </div>
     <h2 style="margin-top:14px" id="yaT">¡Listo!</h2>
-    <p class="sub" id="yaP"><?= $e($pub['organizador']) ?> ya ve que te sumás. Si te elige, te escribe por WhatsApp.</p>
-    <div class="pasos">
+    <p class="sub" id="yaP"><?= $e($pub['organizador']) ?> ya ve que te sumás. Si te elige, te confirma por WhatsApp.</p>
+    <p class="hint hidden" id="yaSolap" style="margin-top:10px"></p>
+    <div class="pasos" id="yaPasos">
       <div><span>1</span><span><b>El club elige</b>Ve a todos los que se sumaron, con su nivel.</span></div>
-      <div><span>2</span><span><b>Te escribe por WhatsApp</b>Arreglan entre ustedes la cancha y cómo se paga.</span></div>
-      <div><span>3</span><span><b>Si se completa con otro</b>Este link va a decir Completo. Tu número no le llega a nadie más.</span></div>
+      <div><span>2</span><span><b>Te confirma por WhatsApp</b>Y acá vas a ver "Confirmado". Arreglan entre ustedes cómo se paga.</span></div>
+      <div><span>3</span><span><b>Si se completa con otros</b>Acá vas a ver que no quedaste. Tu número no le llega a nadie más.</span></div>
     </div>
     <button type="button" class="sec" id="bajarme" style="margin-top:16px;color:#ff3b30">Bajarme de este partido</button>
-    <p class="hint" style="text-align:center;margin:8px 0 0">¿Ya no podés ir? Bajate así el club no cuenta con vos.</p>
+    <p class="hint" id="bajarmeH" style="text-align:center;margin:8px 0 0">¿Ya no podés ir? Bajate así el club no cuenta con vos.</p>
   </section>
 
   <?php if ($pub['estado'] === 'completo'): ?>
@@ -317,8 +321,40 @@ if (C.modo === 'ver' && C.partido) {
   const mostrar = (...ids) => ['panel', 'fSumo', 'yaSumado', 'completo'].forEach(x => $(x)?.classList.toggle('hidden', !ids.includes(x)));
 
   // ---- Jugador ----
+  // Estado de mi anotación: [color del tag, tag, título, texto]
+  const ESTADO_J = {
+    pendiente:  ['oro', 'Esperando al club', '¡Listo!', `${P.organizador} ya ve que te sumás. Si te elige, te confirma por WhatsApp.`],
+    confirmado: ['ok', 'Confirmado', '¡Estás confirmado!', `Te esperan a las ${P.hora} en ${P.club}${P.cancha ? ' · ' + P.cancha : ''}. Si al final no podés, bajate así el club busca a otro.`],
+    descartado: ['gris', 'No quedaste', 'Esta vez no quedaste', 'El club eligió a otros jugadores. Tu número no le llegó a nadie más.'],
+    sin_lugar:  ['gris', 'Completo', 'Esta vez no quedaste', 'El partido se completó con otros jugadores. Tu número no le llegó a nadie más.'],
+    liberado:   ['gris', 'Confirmaste en otro', 'Te confirmaron en otro partido', 'Como te confirmaron en otro partido a la misma hora, te bajamos solo de este. Si ese se cae, volvés a esta lista.'],
+  };
+  const enJuego = e => e === 'pendiente' || e === 'confirmado';
+  const pintarEstado = (e, solap = 0) => {
+    const x = ESTADO_J[e] || ESTADO_J.pendiente;
+    $('yaTag').className = 'tag ' + x[0]; $('yaTag').textContent = x[1];
+    if (e !== 'pendiente' || !$('yaT').textContent.startsWith('¡Listo')) $('yaT').textContent = x[2];
+    $('yaP').textContent = x[3];
+    $('yaIco').classList.toggle('hidden', !enJuego(e));
+    $('yaPasos').classList.toggle('hidden', e !== 'pendiente');
+    $('yaSolap').textContent = solap > 0 && e === 'pendiente' ? `También estás anotado en ${solap === 1 ? 'otro partido' : solap + ' partidos más'} a esta hora. Si te confirman en uno, te bajamos solo de los otros.` : '';
+    $('yaSolap').classList.toggle('hidden', !$('yaSolap').textContent);
+    $('bajarme').textContent = enJuego(e) ? 'Bajarme de este partido' : 'Quitar de mis partidos';
+    $('bajarmeH').classList.toggle('hidden', !enJuego(e));
+  };
+  // Pregunta al servidor cómo quedó (lo cambia el club); en la ciudad demo no hay nada guardado
+  const consultarEstado = async () => {
+    const s = sumados.get(), mio = s[id]; if (!mio || C.demo) return;
+    try {
+      const j = await post({action: 'partido_mis', mis: [{id, token: mio.token}]});
+      const e = j.ok ? j.data.estados[id] : null; if (!e) return;
+      if (e === 'no_esta') { delete s[id]; sumados.set(s); vistaJugador(); return; }
+      s[id] = {...mio, estado: e}; sumados.set(s); pintarEstado(e, mio.solap || 0);
+    } catch {}
+  };
   const vistaJugador = () => {
-    if (sumados.get()[id]) { mostrar('yaSumado'); return; }
+    const mio = sumados.get()[id];
+    if (mio) { mostrar('yaSumado'); pintarEstado(mio.estado || 'pendiente', mio.solap || 0); return; }
     if (P.estado !== 'abierto') { mostrar('completo'); return; }
     mostrar('fSumo'); armarSumo();
   };
@@ -354,7 +390,8 @@ if (C.modo === 'ver' && C.partido) {
         const j = await post({action: 'partido_join', id, nombre: nom, categoria: cat, lado, whatsapp: wa, website: $('sWeb').value});
         if (!j.ok) throw new Error(j.error || 'No pudimos sumarte.');
         // Se guarda también club, día, hora y link: así "Tus partidos" (etiqueta Jugador) lo lista desde el tablero
-        const s = sumados.get(); s[id] = {token: j.data.token, hora: j.data.hora, club: P.club, fecha: P.fecha, hp: P.hora, link: P.link}; sumados.set(s);
+        const s = sumados.get(); s[id] = {token: j.data.token, hora: j.data.hora, club: P.club, fecha: P.fecha, hp: P.hora, link: P.link,
+          estado: j.data.estado || 'pendiente', solap: j.data.solapados || 0}; sumados.set(s);
         if (!C.demo) { yo.set({...yo.get(), n: nom, c: String(wa).replace(/\D/g, '').replace(/^549/, ''), c1: cat, s1: lado}); window.pintarRolJug?.(); }
         $('yaT').textContent = `¡Listo, ${nom.split(' ')[0]}!`;
         vistaJugador(); $('yaSumado').scrollIntoView({block: 'center'});
@@ -363,8 +400,10 @@ if (C.modo === 'ver' && C.partido) {
     });
   }
   $('bajarme').onclick = async () => {
-    if (!confirm('¿Te bajás de este partido? El club deja de verte en la lista.')) return;
     const s = sumados.get(), t = s[id]?.token;
+    // Si ya no estás en juego (no quedaste o te confirmaron en otro), solo se quita de este celular
+    if (!enJuego(s[id]?.estado || 'pendiente')) { delete s[id]; sumados.set(s); vistaJugador(); return; }
+    if (!confirm(s[id]?.estado === 'confirmado' ? '¿Te bajás? Ya te habían confirmado: el club va a buscar a otro.' : '¿Te bajás de este partido? El club deja de verte en la lista.')) return;
     try { const j = await post({action: 'partido_unjoin', id, token: t}); if (!j.ok) throw 0; }
     catch { toast('No pudimos bajarte. Probá de nuevo.'); return; }
     delete s[id]; sumados.set(s); toast('Te bajaste del partido'); vistaJugador();
@@ -385,23 +424,49 @@ if (C.modo === 'ver' && C.partido) {
     const org = d.organizador && d.organizador !== p.club ? `${d.organizador.split(' ')[0]}, de ${p.club}` : `de ${p.club}`;
     $('pEstado').textContent = completo ? 'Completo' : falta; $('pEstado').className = 'tag ' + (completo ? 'gris' : 'oro');
     $('pSumados').textContent = p.sumados ? '· Ya se sumaron ' + p.sumados : '';
+    P.estado = p.estado;
+    const nec = d.necesarios, conf = d.sumados.filter(s => s.estado === 'confirmado').length, esperan = d.sumados.filter(s => s.estado === 'pendiente').length;
+    const lleno = conf >= nec;
+    const queTxt = P.formato === 'americanito' ? 'americanito' : 'partido';
+    const msgHola = s => `👋 ¡Hola ${s.nombre.split(' ')[0]}! Soy ${org}.\n🎾 Te sumaste en *ESTOY padel®* al ${queTxt} del ${cuandoTxt}.\n\nTe quería hacer una consulta:`;
+    const msgOk = s => `✅ ¡Confirmado, ${s.nombre.split(' ')[0]}! Soy ${org}.\n🎾 Te esperamos el ${cuandoTxt} en *${p.club}*${p.cancha ? ' · ' + p.cancha : ''}.\n\nSi te surge algo, avisame por acá. 🙌`;
+    const waUrl = (s, msg) => `https://wa.me/${String(s.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+    // Señales para elegir rápido: nivel comparado con el partido, si ya jugó antes y si está anotado en otros a esta hora
+    const senas = s => {
+      const n = s.nivel_dif, out = [];
+      if (n !== null && n !== undefined) out.push(n === 0 ? '<span class="sena bien">Mismo nivel</span>' : `<span class="sena${Math.abs(n) >= 2 ? ' ojo' : ''}">${Math.abs(n)} ${Math.abs(n) === 1 ? 'nivel' : 'niveles'} ${n > 0 ? 'arriba' : 'abajo'}</span>`);
+      out.push(s.jugados > 0 ? `<span class="sena bien">Ya jugó ${s.jugados} ${s.jugados === 1 ? 'vez' : 'veces'}</span>` : '<span class="sena">Primera vez</span>');
+      if (s.otros > 0) out.push(`<span class="sena ojo">Anotado en ${s.otros} más a esta hora</span>`);
+      return `<div class="senas">${out.join('')}</div>`;
+    };
+    const escribir = s => `<a class="lnk" href="${esc(waUrl(s, msgHola(s)))}" target="_blank" rel="noopener">Escribir</a>`;
+    const acciones = s => ({
+      pendiente:  `<button type="button" class="wa" data-ok="${s.id}"${lleno ? ' disabled' : ''}>${WA}Confirmar</button><button type="button" class="btn-no" data-no="${s.id}">No</button><span style="flex:1"></span>${escribir(s)}`,
+      confirmado: `<span class="hr">✓ Confirmado</span>${escribir(s)}<button type="button" class="lnk" data-des="${s.id}">Deshacer</button>`,
+      descartado: `<span class="hr mut">Le dijiste que no</span><button type="button" class="lnk" data-des="${s.id}">Deshacer</button>`,
+      sin_lugar:  `<span class="hr mut">Sin lugar: el partido se completó</span>`,
+      liberado:   `<span class="hr mut">Lo confirmaron en otro partido a esta hora</span>`,
+    })[s.estado] || '';
     const fila = s => {
-      const msg = `👋 ¡Hola ${s.nombre.split(' ')[0]}! Soy ${org}.\n🎾 Te sumaste en *ESTOY padel®* al ${P.formato === 'americanito' ? 'americanito' : 'partido'} del ${cuandoTxt}.` + (s.hora ? `\n🕐 Vi que te viene mejor a las ${s.hora}.` : '') + '\n\n¿Lo confirmamos? ✅';
       const ini = s.nombre.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
-      return `<div class="pos"><div class="t"><span class="av" style="width:44px;height:44px">${esc(ini)}</span><div><strong>${esc(s.nombre)}</strong><small>${esc(s.lado)}</small></div><span class="lvl">${esc(s.categoria)}</span></div>
-        <div class="b"><span class="hr${s.hora ? ' alt' : ''}">${RELOJ}${s.hora ? 'Propone a las ' + esc(s.hora) : 'Le viene bien ' + esc(p.hora)}</span>
-        <a class="wa" href="https://wa.me/${esc(s.whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${WA}Escribir</a></div></div>`;
+      const cl = s.estado === 'confirmado' ? ' conf' : (s.estado === 'pendiente' ? '' : ' off');
+      return `<div class="pos${cl}"><div class="t"><span class="av" style="width:44px;height:44px">${esc(ini)}</span><div><strong>${esc(s.nombre)}</strong><small>${esc(s.lado)}</small></div><span class="lvl">${esc(s.categoria)}</span></div>
+        ${s.estado === 'pendiente' ? senas(s) : ''}
+        <div class="b">${acciones(s)}</div></div>`;
     };
     const sug = s => `<div class="b" style="display:flex;align-items:center;gap:10px;font-size:15px"><span style="flex:1"><b style="font-weight:600;color:var(--ink)">${esc(s.nombre)}</b> <span class="meta">· ${esc(s.categoria)} · ${esc(s.lado)} · ${esc(s.desde === s.hasta ? s.desde : s.desde + ' a ' + s.hasta)}</span></span><button type="button" class="lnk" data-sug="${s.id}" data-nom="${esc(s.nombre)}" style="color:var(--lima);font-weight:600">Contactar</button></div>`;
     $('panel').innerHTML = `
       <div class="box" style="display:flex;flex-direction:column;gap:12px">
         ${nuevo ? '<div class="ok-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>Tu partido ya tiene link</h1>' : '<h2>Tu partido</h2>'}
-        <p class="sub" style="margin:0">Mandalo a tus grupos. Los que se sumen aparecen acá y vos elegís a quién escribirle. Volvé a este link para ver la lista.</p>
+        <p class="sub" style="margin:0">Mandalo a tus grupos. Los que se sumen aparecen acá y vos confirmás a los que te sirvan. Volvé a este link para ver la lista.</p>
         <div class="linkbox"><span>${esc(C.url.replace(/^https?:\/\//, ''))}</span><button type="button" id="copiar">Copiar</button></div>
         <a class="go" href="https://wa.me/?text=${encodeURIComponent(mensajeGrupo(d))}" target="_blank" rel="noopener">${WA}Compartir en WhatsApp</a>
       </div>
-      <div class="box" style="margin-top:18px"><h2>Se sumaron${d.sumados.length ? ' (' + d.sumados.length + ')' : ''}</h2>
-        <p class="sub">${d.sumados.length ? 'Elegí al que te sirva y escribile. Los demás no reciben nada.' : 'Todavía nadie. Compartí el link en tus grupos.'}</p>
+      <div class="box" style="margin-top:18px">
+        <div class="cupo"><h2 style="margin:0">Confirmados</h2><b>${conf} de ${nec}</b><span>${esperan ? '· ' + esperan + ' esperando' : ''}</span></div>
+        <p class="sub">${!d.sumados.length ? 'Todavía nadie se sumó. Compartí el link en tus grupos.'
+          : lleno ? 'Ya tenés a todos. El partido quedó completo y a los demás les avisamos que no quedaron.'
+          : `Tocá <b>Confirmar</b>: queda marcado y se abre WhatsApp con el mensaje listo. Al confirmar ${nec === 1 ? 'al que falta' : 'a los ' + nec}, el partido se cierra solo.`}</p>
         <div class="lista">${d.sumados.map(fila).join('')}</div></div>
       ${d.sugeridos.length ? `<div class="box tip" style="margin-top:18px"><h2 style="font-size:17px">También te pueden servir</h2><p class="sub" style="margin:2px 0 10px">Del tablero, libres a las ${esc(p.hora)}. No se sumaron todavía, pero podés contactarlos.</p><div style="display:flex;flex-direction:column;gap:4px">${d.sugeridos.map(sug).join('')}</div></div>` : ''}
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:18px">
@@ -420,6 +485,22 @@ if (C.modo === 'ver' && C.partido) {
       if (!j.ok) return toast(j.error);
       location.href = 'clubes.php';
     };
+    // Confirmar: la pestaña de WhatsApp se abre en el mismo toque (si no, el navegador la bloquea) y se completa
+    // cuando el servidor lo confirma; si otro club lo confirmó antes, se cierra y avisamos.
+    const decidir = async (b, postId, decision, url) => {
+      const w = url ? window.open('about:blank', '_blank') : null;
+      $('panel').querySelectorAll('.pos button').forEach(x => x.disabled = true);
+      try {
+        const j = await post({action: 'partido_confirmar', id, ...credencial(), post: postId, decision});
+        if (!j.ok) { w?.close(); toast(j.error || 'No se pudo.'); pedirPanel(); return; }
+        if (url) { if (w) { w.opener = null; w.location.href = url; } else location.href = url; }
+        pintarPanel(j.data);
+      } catch { w?.close(); toast('Sin conexión. Probá de nuevo.'); pedirPanel(); }
+    };
+    const porId = Object.fromEntries(d.sumados.map(s => [s.id, s]));
+    $('panel').querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { const s = porId[b.dataset.ok]; decidir(b, s.id, 'confirmado', waUrl(s, msgOk(s))); });
+    $('panel').querySelectorAll('[data-no]').forEach(b => b.onclick = () => decidir(b, +b.dataset.no, 'descartado'));
+    $('panel').querySelectorAll('[data-des]').forEach(b => b.onclick = () => decidir(b, +b.dataset.des, 'pendiente'));
     $('panel').querySelectorAll('[data-sug]').forEach(b => b.onclick = async () => {
       // Se usa el contacto común del tablero: queda registrado y respeta el límite diario
       const j = await post({action: 'contact', id: +b.dataset.sug, nombre: d.organizador && d.organizador !== p.club ? `${d.organizador} (${p.club})` : `${p.club} (club)`, celular: d.whatsapp});
@@ -432,8 +513,11 @@ if (C.modo === 'ver' && C.partido) {
     clearInterval(panelTimer); panelTimer = setInterval(() => { if (!document.hidden) pedirPanel().catch(() => {}); }, 30000);
   };
   if (C.gestiona) {
-    pedirPanel().then(j => { if (!j.ok) vistaJugador(); }).catch(vistaJugador);
-  } else vistaJugador();
+    pedirPanel().then(j => { if (!j.ok) { vistaJugador(); consultarEstado(); } }).catch(vistaJugador);
+  } else {
+    vistaJugador(); consultarEstado();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) consultarEstado(); });
+  }
 }
 }
 </script>

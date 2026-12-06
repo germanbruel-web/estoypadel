@@ -61,7 +61,7 @@ if ($club) {
     limpiarPartidosVencidos($pdo);
     $q = $pdo->prepare(PARTIDO_SELECT . " WHERE p.club_id = :c AND p.expira_en >= :a ORDER BY p.fecha_juego, p.hora, p.id");
     $q->execute([':c' => $club['id'], ':a' => date('Y-m-d H:i:s')]);
-    $partidos = array_map('partidoPublico', $q->fetchAll());
+    $partidos = array_map(fn($r) => partidoPublico($r) + ['nec' => necesarios($r)], $q->fetchAll());
 }
 $ciudadSlug = $club['ciudad_slug'] ?? preg_replace('/[^a-z0-9-]/', '', (string) ($_COOKIE['pd_ciudad'] ?? ''));
 $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug) : '');
@@ -78,7 +78,7 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
 <?= ogHtml('Me falta gente — ' . MARCA, 'Para clubes: publicá los partidos y americanitos a los que les falta gente, compartí el link y elegí a quién sumar.', urlBase() . 'clubes.php') ?><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="partidos.css?v=11">
+<link rel="stylesheet" href="partidos.css?v=12">
 <link rel="stylesheet" href="app.css?v=24"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
@@ -119,12 +119,12 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
   <a class="go" href="partido.php?nuevo=1">Armar un partido</a>
   <section aria-labelledby="tP">
     <h2 id="tP" style="font-size:19px;margin-bottom:4px">Tus partidos</h2>
-    <p class="meta" style="margin:0 0 10px">Tocá uno para compartir el link, ver quiénes se sumaron y escribirles.</p>
+    <p class="meta" style="margin:0 0 10px">Tocá uno para compartir el link y confirmar a los que se sumaron.</p>
     <?php if ($partidos): ?>
       <div class="lista" style="margin:0"><?php foreach ($partidos as $p): ?>
         <a class="mini" href="<?= $e($p['link']) ?>"><b><?= $e($p['hora']) ?></b>
           <span><?= $e($p['dia'] === 'hoy' ? 'Hoy' : ($p['dia'] === 'manana' ? 'Mañana' : $p['fecha_txt'])) ?> · <?= $p['formato'] === 'americanito' ? 'Americanito · ' : '' ?><?= $p['estado'] === 'completo' ? 'Completo' : $e($p['faltan_txt']) ?> · <?= $e($p['categoria_txt']) ?><?= $p['cancha'] ? ' · ' . $e($p['cancha']) : '' ?></span>
-          <?php if ($p['sumados']): ?><small class="tag ok"><?= (int) $p['sumados'] ?> se sumaron</small><?php endif; ?><i>Ver</i></a>
+          <?php if ($p['sumados']): $esperan = $p['sumados'] - $p['confirmados']; ?><small class="tag ok"><?= $p['confirmados'] ?> de <?= $p['nec'] ?> confirmados<?= $esperan > 0 ? ' · ' . $esperan . ' esperando' : '' ?></small><?php endif; ?><i>Ver</i></a>
       <?php endforeach; ?></div>
     <?php else: ?>
       <p class="meta" style="margin:0">Todavía no publicaste partidos. Tocá "Armar un partido".</p>

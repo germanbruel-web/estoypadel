@@ -78,6 +78,12 @@ Una aprobación vale para ese cambio solo: el siguiente se vuelve a preguntar.
 - **Celular**: encabezado = logo + menú ☰ (`menuMovilHtml`); barra de abajo solo íconos con "Quiero jugar" como pelota verde lima (`tabbarHtml`).
 - **Jugadores disponibles sin nadie**: tarjetas skeleton, sin texto; con filtros, solo "Quitar filtros".
 - **Logos de abajo**: se titulan "Empresas adheridas" (no "Auspician").
+- **Confirmación de jugadores en partidos de club** (`postulaciones.estado`: pendiente · confirmado · descartado · sin_lugar · liberado):
+  - Un jugador puede estar esperando en hasta `SOLAPADOS_MAX` (3) partidos que se pisan (mismo día, menos de `DURACION_PARTIDO_MIN` entre inicios). Si ya lo confirmaron en uno, no se puede sumar a otro a esa hora.
+  - Cuando un club lo confirma, el sistema lo baja solo de los otros (`liberado`, con `liberado_por`). Si el club deshace, vuelve a esperar en los que sigan abiertos.
+  - El botón **Confirmar** del panel marca al jugador y abre WhatsApp con el mensaje listo (`partidoConfirmar`).
+  - Nivel: no se limita quién se suma; el panel le muestra al club señales (nivel comparado con el partido, veces que ya lo confirmaron, en cuántos otros está anotado a esa hora).
+  - Al confirmar a todos los que faltan (una pareja = 2), el partido se cierra solo y los que esperaban quedan `sin_lugar` ("Esta vez no quedaste"). El historial de confirmaciones vive en `confirmaciones` (huella del WhatsApp, sin el número).
 
 ## Extensibilidad prevista
 - Agregar club o ciudad: desde `admin.php` (tablas `clubes`, `club_accesos`, `ciudades`).
