@@ -22,8 +22,8 @@ $topo = '<svg class="onb-topo" viewBox="0 0 400 300" preserveAspectRatio="xMidYM
       </div>
       <div class="onb-txt">
         <span class="onb-k"><?= marcaHtml() ?></span>
-        <h2>Armá tu partido en minutos</h2>
-        <p>Juntamos a los que quieren jugar <b>hoy o mañana</b> con los clubes a los que les falta gente.</p>
+        <h2>Te conectamos</h2>
+        <p>Unimos a los clubes que tienen un partido armado y les falta gente con los jugadores que tienen ganas de jugar <b>hoy o mañana</b>.</p>
       </div>
     </section>
     <section class="onb-s s2" aria-roledescription="pantalla" aria-label="2 de 3">
@@ -32,8 +32,8 @@ $topo = '<svg class="onb-topo" viewBox="0 0 400 300" preserveAspectRatio="xMidYM
       </div>
       <div class="onb-txt">
         <span class="onb-k">Para jugadores</span>
-        <h2>Decí que estás</h2>
-        <p>Publicá tu horario y tu nivel, solo o en pareja. Te escriben por WhatsApp y <b>tu número no queda a la vista</b>.</p>
+        <h2>Levantá la mano</h2>
+        <p>Decí cuándo podés y tu nivel, solo o con tu pareja. Te escriben por WhatsApp para confirmarte.</p>
       </div>
     </section>
     <section class="onb-s s3" aria-roledescription="pantalla" aria-label="3 de 3">
@@ -42,8 +42,8 @@ $topo = '<svg class="onb-topo" viewBox="0 0 400 300" preserveAspectRatio="xMidYM
       </div>
       <div class="onb-txt">
         <span class="onb-k">Para clubes</span>
-        <h2>¿Te falta gente?</h2>
-        <p>Publicá el partido o el americanito con tu usuario de club, compartí el link y elegí a quién sumar. <b>Solo vos ves quién se anotó.</b></p>
+        <h2>¿Te falta uno?</h2>
+        <p>Tu partido ya está armado: publicalo, pasá el link y elegí a quién sumar de los que se anotan. <b>Gratis.</b></p>
       </div>
     </section>
   </div>

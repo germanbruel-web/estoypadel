@@ -658,7 +658,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
    "(opcional)" conserva su gris. */
 .box .lab{color:var(--amarillo);font-size:16px}
 </style>
-<link rel="stylesheet" href="app.css?v=20"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=22"><?= fotoHeaderCss() ?>
 <!-- CSS fijo de Tailwind (reset + utilidades usadas) y spinner. Va último, como lo inyectaba el CDN. -->
 <link rel="stylesheet" href="tw.css?v=2">
 </head>

@@ -263,8 +263,8 @@ html.wiz-on .tabbar,html.onb-on .tabbar{display:none}
 .onb-ico{position:relative;z-index:2;width:76px;height:76px;border-radius:24px;background:#141414;display:grid;place-items:center;box-shadow:0 12px 30px #0008}
 .onb-ico svg{width:42px;height:42px}
 .s1 .onb-ico{color:var(--amarillo)}.s2 .onb-ico{color:var(--limaV)}.s3 .onb-ico{color:var(--naranja)}
-.onb-txt{flex:0 0 auto;padding:26px 26px 8px}
-.onb-k{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:5px 11px;color:#141414}
+.onb-txt{flex:0 0 auto;padding:40px 26px 8px}
+.onb-k{display:inline-block;font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:8px 16px;color:#141414}
 .marca{font-weight:800;white-space:nowrap}
 .marca sup,.brand sup,.bar b sup{font-size:.68em;line-height:0;vertical-align:super;margin-left:1px;font-weight:700}
 .onb-k .marca{text-transform:none;letter-spacing:.02em}
@@ -272,7 +272,7 @@ html.wiz-on .tabbar,html.onb-on .tabbar{display:none}
 .onb-txt h2{margin:14px 0 8px;font-size:clamp(30px,8vw,40px);line-height:1.04;letter-spacing:-.04em;font-weight:800;text-wrap:balance}
 .onb-txt p{margin:0;color:#b4b4b9;font-size:17px;line-height:1.45}
 .onb-txt p b{color:#fff}
-.onb-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 26px calc(22px + env(safe-area-inset-bottom))}
+.onb-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 26px calc(44px + env(safe-area-inset-bottom))}
 .onb-dots{display:flex;gap:7px}
 .onb-dots i{width:8px;height:8px;border-radius:999px;background:#3a3a3e;transition:width .25s,background .25s}
 .onb-dots i.on{width:28px;background:var(--amarillo)}
@@ -288,6 +288,7 @@ html.wiz-on .tabbar,html.onb-on .tabbar{display:none}
   .onb-track,.onb-foot{width:min(100%,440px)}
   .onb-track{flex:0 1 auto;height:min(78vh,720px);border-radius:36px;background:var(--carbon);box-shadow:0 30px 80px #000c,inset 0 0 0 1px #ffffff10}
   .onb-skip{top:24px;right:24px}
+  .onb-txt{padding-bottom:30px}
 }
 /* ---------- Páginas de partido, club y clubes (body.pg) ---------- */
 body.pg{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
