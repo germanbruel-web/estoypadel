@@ -40,8 +40,21 @@ if ($nuevo) {
         $otros  = array_slice(array_values(array_filter(partidosAbiertos($pdo, (int) $partido['ciudad_id'], $partido['fecha_juego'], null, 4), fn($o) => $o['id'] !== $pub['id'])), 0, 3);
         $falta  = $pub['faltan_txt'];
         $titulo = ($pub['formato'] === 'americanito' ? 'Americanito · ' : '') . $falta . ' · ' . DIAS_LARGOS[(int) date('w', strtotime($pub['fecha']))] . ' ' . $pub['hora'] . ' · ' . $pub['club'];
-        $ogTitulo = $titulo;
-        $ogDesc   = $pub['categoria_txt'] . ' · ' . $pub['tipo_txt'] . ' · Tocá para sumarte';
+        // Vista previa al compartir (WhatsApp, etc.): armada con los datos del partido y emojis. La imagen es fija (og-partido.png).
+        // Día con nombre, no "hoy/mañana": WhatsApp guarda la vista previa y se puede leer al día siguiente.
+        $cuandoOg = DIAS_LARGOS[(int) date('w', strtotime($pub['fecha']))] . ' ' . $pub['hora'] . ' hs';
+        $lugarOg  = $pub['club'] . ($pub['cancha'] ? ' · ' . $pub['cancha'] : '');
+        if ($pub['estado'] === 'completo') {
+            $ogTitulo = '✅ Partido completo · ' . $cuandoOg . ' · ' . $pub['club'];
+            $ogDesc   = 'Este ya se armó. 👉 Tocá para ver otros partidos que buscan jugadores en ' . $partido['ciudad_nombre'] . '.';
+        } else {
+            $ogTitulo = ($pub['formato'] === 'americanito' ? '🏆 Americanito · ' : '🎾 ')
+                      . ($pub['faltan'] === 1 ? 'Falta ' : 'Faltan ') . $pub['faltan_cuantos'] . ' · ' . $cuandoOg;
+            $tipoEmoji = ['caballeros' => '🧔', 'damas' => '👩', 'mixto' => '👫'][$pub['tipo']] ?? '👥';
+            $ogDesc   = '📍 ' . $lugarOg . ' · 📊 ' . $pub['categoria_txt'] . ' · ' . $tipoEmoji . ' ' . $pub['tipo_txt']
+                      . ($pub['sumados'] ? ' · 🙋 Ya se ' . ($pub['sumados'] === 1 ? 'sumó 1' : 'sumaron ' . $pub['sumados']) : '')
+                      . ' · 👉 Tocá y sumate';
+        }
         $ogUrl    = urlBase() . $pub['link'];
         $gestiona = gestionaPartido($partido);
     } else {
@@ -97,7 +110,7 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="partidos.css?v=12">
+<link rel="stylesheet" href="partidos.css?v=13">
 <link rel="stylesheet" href="app.css?v=24"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
@@ -460,7 +473,7 @@ if (C.modo === 'ver' && C.partido) {
         ${nuevo ? '<div class="ok-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>Tu partido ya tiene link</h1>' : '<h2>Tu partido</h2>'}
         <p class="sub" style="margin:0">Mandalo a tus grupos. Los que se sumen aparecen acá y vos confirmás a los que te sirvan. Volvé a este link para ver la lista.</p>
         <div class="linkbox"><span>${esc(C.url.replace(/^https?:\/\//, ''))}</span><button type="button" id="copiar">Copiar</button></div>
-        <a class="go" href="https://wa.me/?text=${encodeURIComponent(mensajeGrupo(d))}" target="_blank" rel="noopener">${WA}Compartir en WhatsApp</a>
+        <a class="go wa-of" href="https://wa.me/?text=${encodeURIComponent(mensajeGrupo(d))}" target="_blank" rel="noopener">${WA}Compartir en WhatsApp</a>
       </div>
       <div class="box" style="margin-top:18px">
         <div class="cupo"><h2 style="margin:0">Confirmados</h2><b>${conf} de ${nec}</b><span>${esperan ? '· ' + esperan + ' esperando' : ''}</span></div>

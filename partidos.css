@@ -122,3 +122,7 @@ select.txt{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .btn-no{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:#ffffff14;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
 .hr.mut{color:var(--soft2)}
 .pos button:disabled{opacity:.4;cursor:default}
+/* Compartir en WhatsApp: verde oficial de WhatsApp (#25D366) con logo y texto blancos */
+body.pg .go.wa-of,.go.wa-of{background:#25D366;color:#fff;box-shadow:0 8px 22px #25d36633}
+body.pg .go.wa-of:hover,.go.wa-of:hover{background:#1ebe5b;color:#fff}
+.go.wa-of svg{width:22px;height:22px}

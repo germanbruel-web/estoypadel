@@ -78,7 +78,7 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
 <?= ogHtml('Me falta gente — ' . MARCA, 'Para clubes: publicá los partidos y americanitos a los que les falta gente, compartí el link y elegí a quién sumar.', urlBase() . 'clubes.php') ?><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="partidos.css?v=12">
+<link rel="stylesheet" href="partidos.css?v=13">
 <link rel="stylesheet" href="app.css?v=24"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
