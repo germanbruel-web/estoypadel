@@ -251,6 +251,8 @@ header p .ciu{font-weight:700;color:var(--ink);white-space:nowrap}
 .ptds .chips{margin:0 0 10px!important;padding:0!important}
 .jugs-t{margin:0;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.03em}
 .jugs-c{font-weight:800;color:var(--amarillo)}   /* la ciudad, bien a la vista para saber dónde estás */
+/* Celular: "Jugadores disponibles" y abajo "En {ciudad}" */
+@media (max-width:640px){.jugs-en{display:block}.jugs-en::first-letter{text-transform:uppercase}}
 .jugs-sub{margin:4px 0 14px;font-size:15px;color:var(--soft)}
 #chips{margin-top:10px}
 #chips .chip{min-height:32px;padding:5px 13px;font-size:14px}
@@ -695,7 +697,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
     <a class="ptds-club" href="clubes.php"><span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg></span><span class="pc-tx"><b>¿Sos un club y te falta gente?</b><small>Publicá el partido y se suman jugadores de <?= $ciudad ?></small></span><svg class="pc-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
   </section>
   <section id="jugadores" aria-labelledby="jugsT">
-    <h2 class="jugs-t" id="jugsT">Jugadores disponibles en <b class="jugs-c"><?= $ciudad ?></b></h2>
+    <h2 class="jugs-t" id="jugsT">Jugadores disponibles <span class="jugs-en">en <b class="jugs-c"><?= $ciudad ?></b></span></h2>
     <p class="jugs-sub">Jugadores que publicaron que están libres para sumarse a un partido.</p>
     <div class="horas">
       <p class="hlab">Horarios · <i class="hl-p" aria-hidden="true"></i> jugadores disponibles · tocá para filtrar</p>
