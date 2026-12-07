@@ -560,21 +560,7 @@ input.txt{width:100%;background:var(--fill);border:0;border-radius:14px;color:va
 .how{border:0;background:none;color:var(--soft);font-size:15px;font-weight:500;padding:8px 2px;text-decoration:underline;text-decoration-color:#ffc10766;text-underline-offset:4px}
 .how:hover{color:var(--ball)}
 @media (max-width:640px){.bar-r{gap:8px}.city-top{font-size:13px;padding:6px 10px}.city-top span{max-width:120px}.logo-img{max-width:150px}.how .how-t{display:none}.how{width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:999px;text-decoration:none;display:inline-grid;place-items:center}.how:before{content:"?";font-weight:700;font-size:16px;color:var(--ball)}}
-.faq{border:0;border-radius:24px;padding:0;background:var(--solid);color:var(--ink);width:min(94vw,620px);max-height:88dvh;box-shadow:0 30px 80px #000c,inset 0 0 0 1px var(--line)}
-.faq::backdrop{background:#000a;backdrop-filter:blur(6px)}
-.faq-head{position:sticky;top:0;background:var(--solid);display:flex;align-items:center;justify-content:space-between;padding:20px 22px 14px;border-bottom:1px solid var(--line);z-index:1}
-.faq-head h2{margin:0;font-size:24px;letter-spacing:-.02em}
-.faq-x{border:0;background:var(--fill);width:38px;height:38px;border-radius:50%;font-size:20px;line-height:1}
-.faq-body{padding:8px 22px 24px}
-.faq-body h3{font-size:13px;color:var(--ball);font-weight:600;margin:22px 0 6px;letter-spacing:.02em}
-.faq-body details{border-bottom:1px solid var(--line)}
-.faq-body summary{cursor:pointer;list-style:none;padding:14px 28px 14px 0;font-weight:600;font-size:16px;position:relative}
-.faq-body summary::-webkit-details-marker{display:none}
-.faq-body summary:after{content:"+";position:absolute;right:2px;top:12px;color:var(--ball);font-size:20px;font-weight:400}
-.faq-body details[open] summary:after{content:"–"}
-.faq-body details p,.faq-body li{color:var(--soft);font-size:15px;margin:0 0 12px}
-.faq-body ul{padding-left:18px;margin:0 0 14px}
-@media (max-width:640px){.how{font-size:14px}.faq{width:100vw;max-width:100vw;max-height:92dvh;margin:auto 0 0;border-radius:24px 24px 0 0}}
+@media (max-width:640px){.how{font-size:14px}}
 .dlg{border:0;border-radius:24px;padding:26px 22px;background:var(--solid);color:var(--ink);width:min(92vw,380px)}
 .dlg h3{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}
 .dlg p{color:var(--soft);margin:0 0 16px;font-size:15px}
@@ -663,7 +649,7 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 </script>
 <div class="bar"><div class="wrap">
   <?php if (LOGO_URL !== ''): ?><div class="logo"><img class="logo-img" src="<?= htmlspecialchars(LOGO_URL, ENT_QUOTES, 'UTF-8') ?>" alt="ESTOY padel"></div><?php else: ?><div class="logo"><svg width="26" height="26" viewBox="0 0 42 42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc107"/><stop offset="1" stop-color="#ffb300"/></linearGradient></defs><circle cx="21" cy="21" r="19" fill="url(#lg)"/><path d="M7 13c8 4 8 12 0 16M35 13c-8 4-8 12 0 16" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span class="brand">ESTOY <b>padel<sup>®</sup></b></span></div><?php endif; ?>
-  <div class="bar-r"><?= $rolTop ?><a class="city-top" href="?elegir=1" title="Cambiar de ciudad"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span><?= $ciudad ?></span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a><?php if (MOSTRAR_COMO_FUNC): ?><button class="how" id="howBtn" aria-label="¿Cómo funciona?"><span class="how-t">¿Cómo funciona?</span></button><?php endif; ?><?php if (!$esClub): ?><button class="pub-top grad" id="pubTop">Quiero jugar</button><?php endif; ?><?= menuBtnHtml() ?></div>
+  <div class="bar-r"><?= $rolTop ?><a class="city-top" href="?elegir=1" title="Cambiar de ciudad"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span><?= $ciudad ?></span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a><?php if (MOSTRAR_COMO_FUNC): ?><a class="how" href="como-funciona.php" aria-label="¿Cómo funciona?"><span class="how-t">¿Cómo funciona?</span></a><?php endif; ?><?php if (!$esClub): ?><button class="pub-top grad" id="pubTop">Quiero jugar</button><?php endif; ?><?= menuBtnHtml() ?></div>
 </div></div>
 
 <header>
@@ -750,61 +736,6 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="stTitle">
   <div class="box" id="box"></div>
 </div>
-
-<dialog class="faq" id="dlgFaq" aria-labelledby="faqTitle">
-  <div class="faq-head"><h2 id="faqTitle">¿Cómo funciona?</h2><button class="faq-x" id="faqX" aria-label="Cerrar">×</button></div>
-  <div class="faq-body">
-    <h3>Para jugadores</h3>
-    <details open><summary>¿Qué es <?= marcaHtml() ?>?</summary>
-      <p>Un tablero para completar partidos. Si estás libre para jugar, publicás tu disponibilidad. Si estás armando un partido y te falta uno o una pareja, mirás quién está disponible y le escribís por WhatsApp.</p></details>
-    <details><summary>¿Cómo publico que estoy disponible?</summary>
-      <p>Tocá "Quiero jugar" y completá 3 pasos: quién se suma (vos solo o con pareja, categoría y lado), cuándo (hoy o mañana y tus horarios) y cómo te contactan (WhatsApp, Instagram si querés, tipo de partido y un PIN de 4 números para borrar el aviso).</p></details>
-    <details><summary>¿Cómo elijo los horarios?</summary>
-      <p>Los horarios son de inicio de partido, cada 30 minutos de 07:00 a 21:30. Tocá el primer y el último horario en que podés empezar y se marca todo el rango. Cada partido dura 1:30 h, y en la tarjeta se muestra a qué hora terminaría.</p></details>
-    <details><summary>¿Tengo que elegir club?</summary>
-      <p>No. Se da por hecho que podés jugar en cualquier club. Lo coordinan por WhatsApp.</p></details>
-    <details><summary>¿Cuánto dura mi aviso?</summary>
-      <p>Se borra solo cuando termina el último partido posible. Por ejemplo, si estás disponible hasta las 21:30, el aviso desaparece a las 23:00.</p></details>
-    <details><summary>¿Cómo doy de baja mi aviso?</summary>
-      <p>Desde el mismo celular donde lo publicaste, tocá "Dar de baja" en tu tarjeta (dice "Tu aviso"). Desde otro celular, tocá "¿Es tuyo? Borralo con tu PIN" e ingresá el PIN de 4 números que elegiste al publicar. El PIN no se puede recuperar.</p></details>
-
-    <details><summary>¿Qué es un Jugador de emergencias?</summary>
-      <p>Es un suplente de último momento. Si te anotás, te llaman cuando a alguien le falla un jugador. A cambio pagás menos: el que te llama te paga el 50% de la cancha (la mitad de tu parte) o te invita.</p>
-      <p>Tu compromiso es llegar en <?= EMERGENCIA_LLEGADA_MIN ?> minutos desde que te llaman, <?= EMERGENCIA_MAXIMO_MIN ?> como máximo, para salvar al menos un partido de <?= EMERGENCIA_JUEGO_MIN ?> minutos. Se activa en el paso 2, al elegir tus horarios, y es solo para quien se suma solo.</p></details>
-
-    <h3>Para el que arma el partido</h3>
-    <details><summary>Me falló un jugador, ¿qué hago?</summary>
-      <p>Buscá las tarjetas que dicen "Jugador de emergencias", tocá ese texto y después "Llamar de emergencia". Elegís qué le ofrecés: "Yo te pago el 50% de la cancha" o "Yo invito". La oferta va en el mensaje y queda registrada, así que cumplila. El pago lo arreglan entre ustedes: <?= marcaHtml() ?> no cobra.</p></details>
-    <details><summary>¿Qué son los "Partidos que buscan jugadores"?</summary>
-      <p>Son partidos y americanitos que publican los clubes cuando les falta gente: jugadores o parejas. Ya tienen día y hora fijos: tocá uno, "Me sumo" y listo. El club ve tu nivel y te escribe por WhatsApp si te elige. Tu número solo lo ve el club.</p></details>
-    <details><summary>Tengo un club, ¿cómo publico partidos?</summary>
-      <p>Tocá "Acceso Club" (arriba, al lado de la ciudad) y entrá con el usuario y la contraseña de tu club (se los pedís al administrador de <?= marcaHtml() ?>, es gratis). Ponés día, hora y nivel, y te damos un link corto para pegar en tus grupos de WhatsApp. Ves la lista de los que se suman, con su nivel y un botón para escribirles, y también jugadores del tablero libres a esa hora.</p></details>
-    <details><summary>¿Cómo encuentro jugadores?</summary>
-      <p>Elegí Hoy o Mañana, tocá un horario del carrusel y usá los filtros: Caballeros, Damas o Mixto, 1 jugador o pareja, y categoría. Cuando encuentres a alguien, tocá "Contactar", poné tu nombre y celular, y se abre WhatsApp con un mensaje listo para enviar.</p></details>
-    <details><summary>¿Por qué me piden nombre y celular para contactar?</summary>
-      <p>Para cuidar a los jugadores: así nadie puede juntar números en masa. Tus datos quedan guardados en tu celular y la próxima vez ya aparecen completos. Hay un límite de jugadores contactados por día.</p></details>
-    <details><summary>¿Qué significan Amistoso, Competitivo y Me adapto?</summary>
-      <ul><li><b>Amistoso:</b> para pasarla bien, sin presión.</li><li><b>Competitivo:</b> partido en serio, a ganar.</li><li><b>Me adapto:</b> lo que necesite el que arma el partido.</li></ul></details>
-
-    <h3>Normas de uso</h3>
-    <details><summary>Reglas para publicar</summary>
-      <ul>
-        <li>Un aviso por número de WhatsApp por día.</li>
-        <li>Un aviso cada 4 horas desde la misma conexión y desde el mismo celular.</li>
-        <li>Publicá solo si de verdad estás disponible para jugar en esos horarios.</li>
-        <li>Usá tu nombre real y un WhatsApp propio.</li>
-        <li>Si ya conseguiste partido, da de baja tu aviso para no recibir mensajes.</li>
-      </ul></details>
-    <details><summary>Respeto y buena onda</summary>
-      <ul>
-        <li>Respondé los mensajes, aunque sea para decir que ya no estás disponible.</li>
-        <li>Si confirmás un partido, cumplí. Si no podés ir, avisá con tiempo.</li>
-        <li>No se permiten avisos falsos, publicidad ni mensajes ofensivos. Esos avisos se eliminan.</li>
-      </ul></details>
-    <details><summary>Privacidad</summary>
-      <p>Tu WhatsApp no se muestra en la página. Solo se le da a quien toca "Contactar" y deja su nombre y celular, y queda registrado quién lo pidió. Cada persona puede contactar a un número limitado de jugadores por día. No pedimos usuario, email ni contraseña. Para evitar abusos se guarda un registro cifrado de la conexión y del dispositivo, que no permite identificarte y se borra a las 24 horas.</p></details>
-  </div>
-</dialog>
 
 <dialog class="dlg-pub" id="dlgPub" aria-labelledby="pubOkT">
   <div class="pub-ok-ico" aria-hidden="true"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
@@ -1290,9 +1221,6 @@ $('list').addEventListener('click', async e => {
   if (p) { bajaId = +p.dataset.pin; $('bajaPin').value = ''; $('bajaPin').type = 'password'; $('dlgBaja').querySelector('.ojo').setAttribute('aria-pressed', 'false'); $('bajaErr').classList.add('hidden'); $('dlgBaja').showModal(); pintarPin($('bajaPin')); }
 });
 $('bajaNo').onclick = () => $('dlgBaja').close();
-if ($('howBtn')) $('howBtn').onclick = () => $('dlgFaq').showModal();
-$('faqX').onclick = () => $('dlgFaq').close();
-$('dlgFaq').addEventListener('click', e => { if (e.target.id === 'dlgFaq') $('dlgFaq').close(); });
 $('bajaOk').onclick = async () => {
   const pin = $('bajaPin').value;
   if (!pin) { $('bajaErr').textContent = 'Ingresá tu PIN.'; $('bajaErr').classList.remove('hidden'); return; }
@@ -1615,7 +1543,7 @@ $('wizIntro').onclick = () => window.verIntro && window.verIntro();
 const irTab = (t, suave = true) => {
   if (t === 'inicio') return abrirInicio();
   if (t === 'jugar') { if (wiz.hidden === false) cerrarInicio(); return openSheet(); }
-  if (t === 'ayuda') { if ($('dlgFaq')) $('dlgFaq').showModal(); else if (window.verIntro) window.verIntro(); return; }
+  if (t === 'ayuda') { location.href = 'como-funciona.php'; return; }
   const el = $(t); if (el) window.scrollTo({top: el.getBoundingClientRect().top + scrollY - 76, behavior: suave ? 'smooth' : 'auto'});
 };
 $('tabbar').addEventListener('click', e => {
@@ -1632,7 +1560,8 @@ addEventListener('scroll', marcarTab, {passive: true}); marcarTab();
   if (['jugar', 'ayuda', 'ptds', 'jugadores', 'inicio', 'tus'].includes(h)) {
     history.replaceState(null, '', location.pathname + location.search);
     if (h === 'tus') { guardarDia(st.dia); if (!wiz.hidden) cerrarInicio(); setTimeout(abrirTus, 700); }   // espera los partidos del tablero
-    else if (h === 'jugar' || h === 'ayuda') irTab(h);
+    else if (h === 'ayuda') location.replace('como-funciona.php');   // links viejos a la ayuda
+    else if (h === 'jugar') irTab(h);
     else if (h !== 'inicio') { guardarDia(st.dia); setTimeout(() => irTab(h, false), 700); }
   } }
 

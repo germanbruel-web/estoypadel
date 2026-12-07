@@ -372,7 +372,8 @@ function csrfOk(array $body): bool { $c = sesionGestion()['csrf']; return $c !==
 /**
  * Barra de pestañas estilo app (tablero, partido, club y clubes).
  * $tablero: link al tablero de la ciudad ('' dentro del propio tablero); $activa: pestaña marcada.
- * Fuera del tablero, cada pestaña abre el tablero en esa sección (#inicio, #ptds, #jugar, #jugadores, #ayuda).
+ * Fuera del tablero, cada pestaña abre el tablero en esa sección (#inicio, #ptds, #jugar, #jugadores).
+ * "Ayuda" va siempre a como-funciona.php.
  */
 function tabbarHtml(string $tablero = '', string $activa = ''): string
 {
@@ -383,7 +384,7 @@ function tabbarHtml(string $tablero = '', string $activa = ''): string
         'jugadores' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14c2.8 0 4.6 1.8 5 5"/>',
         'ayuda'     => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8M12 17.2h.01" stroke-linecap="round"/>',
     ];
-    $tab = fn(string $k, string $t) => '<a href="' . $e($tablero . '#' . $k) . '" data-tab="' . $k . '"' . ($activa === $k ? ' class="on" aria-current="page"' : '') . '>'
+    $tab = fn(string $k, string $t) => '<a href="' . $e($k === 'ayuda' ? 'como-funciona.php' : $tablero . '#' . $k) . '" data-tab="' . $k . '"' . ($activa === $k ? ' class="on" aria-current="page"' : '') . '>'
         . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' . $ico[$k] . '</svg><span class="tab-t">' . $t . '</span></a>';
     // En el celu: íconos solos (el texto queda para lectores de pantalla) y "Quiero jugar" como pelota de pádel verde lima.
     // Con sesión de club no va: un club no se publica como jugador.
@@ -453,8 +454,7 @@ function menuMovilHtml(PDO $pdo, ?string $ciudad, string $extra = ''): string
     // Sin sesión ni perfil de jugador: visitante (se oculta cuando aparece "Jugador")
     if (!$s['admin'] && !$c) $h .= $fila('rol-acc', 'index.php', 'Visitante', 'Ir al tablero. Cuando publiques o te sumes a un partido, figurás como jugador');
     if (!$c) $h .= '<p class="mm-k">¿Sos un club?</p>' . $fila('mm-club', 'clubes.php', 'Entrar como club', 'Publicá partidos a los que les falta gente');
-    // Igual que la pestaña "Ayuda" de la barra de abajo (el script de abajo la toca a ella)
-    $h .= '<p class="mm-k">Ayuda</p>' . $fila('mm-ayuda', 'index.php#ayuda', '¿Cómo funciona?', 'Preguntas frecuentes', ' data-ayuda');
+    $h .= '<p class="mm-k">Ayuda</p>' . $fila('mm-ayuda', 'como-funciona.php', '¿Cómo funciona?', 'Jugadores, clubes y preguntas frecuentes');
     $h .= $extra;
     // Salir: el de admin cierra toda la sesión (también la de club); el de club, solo la del club
     if ($s['admin'] || $c) $h .= '<p class="mm-k">Tu sesión</p>' . ($s['admin']
@@ -462,8 +462,7 @@ function menuMovilHtml(PDO $pdo, ?string $ciudad, string $extra = ''): string
         : $fila('mm-salir', 'clubes.php?salir=1', 'Salir', 'Cerrar la sesión del club en este dispositivo'));
     return $h . '</dialog>'
         . "<script>{const d=document.getElementById('menuMovil');document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>d.showModal()));"
-        . "d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-menu-cerrar]'))d.close();"
-        . "const t=document.querySelector('#tabbar [data-tab=ayuda]');if(t&&e.target.closest('[data-ayuda]')){e.preventDefault();d.close();t.click()}})}</script>";
+        . "d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-menu-cerrar]'))d.close()})}</script>";
 }
 
 /**

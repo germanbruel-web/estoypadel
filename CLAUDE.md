@@ -23,6 +23,7 @@ padel-disponible/
 ├── partido.php        # Página de un partido (?id=N | /p/N-...) y alta (?nuevo=1, solo clubes)
 ├── club.php           # Página pública de un club (/club/<slug>)
 ├── clubes.php         # Login/panel de clubes ("Me falta gente")
+├── como-funciona.php  # Ayuda para jugadores y clubes (pestaña "Ayuda", menú ☰ y "¿Cómo funciona?" del tablero)
 ├── admin.php          # Panel admin: ajustes, logo, banners, ciudades, clubes, moderación
 ├── seed.php           # Datos de ejemplo (solo localhost)
 ├── app.css, partidos.css, tw.css, img/, *.png, og-*.jpg|png

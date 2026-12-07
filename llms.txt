@@ -11,6 +11,7 @@
 ## Páginas principales
 
 - [Inicio y elección de ciudad](https://estoypadel.com.ar/): punto de entrada; cada ciudad tiene su propio tablero.
+- [Cómo funciona](https://estoypadel.com.ar/como-funciona.php): guía para jugadores y clubes, reglas de uso y preguntas frecuentes.
 - [Mapa del sitio](https://estoypadel.com.ar/sitemap.xml): lista de ciudades y clubes activos.
 
 ## Notas

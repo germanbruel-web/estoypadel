@@ -3,7 +3,7 @@ declare(strict_types=1);
 // ============================================================
 //  sitemap.php — Mapa del sitio para buscadores y herramientas de IA.
 //  Se sirve como /sitemap.xml (regla en .htaccess).
-//  Incluye el inicio, las ciudades activas y sus clubes. Las ciudades demo no van.
+//  Incluye el inicio, la ayuda (como-funciona.php), las ciudades activas y sus clubes. Las ciudades demo no van.
 //  Los partidos no se listan: duran horas y vencen solos.
 // ============================================================
 require_once __DIR__ . '/lib-partidos.php';
@@ -12,7 +12,10 @@ header('Content-Type: application/xml; charset=utf-8');
 header('Cache-Control: public, max-age=3600');
 
 $base = urlBase();
-$urls = [['loc' => $base, 'freq' => 'daily', 'prio' => '1.0']];
+$urls = [
+    ['loc' => $base, 'freq' => 'daily', 'prio' => '1.0'],
+    ['loc' => $base . 'como-funciona.php', 'freq' => 'monthly', 'prio' => '0.8'],
+];
 
 try {
     $pdo = getDB();
