@@ -707,6 +707,7 @@ $ubicaciones = ['logo' => 'Logo del carrusel (footer)', 'footer' => 'Banner ente
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<?= etiquetaGoogle() ?>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">

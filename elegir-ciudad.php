@@ -14,6 +14,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<?= etiquetaGoogle() ?>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Jugadores de pádel disponibles para completar partidos. Elegí tu ciudad.">

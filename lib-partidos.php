@@ -130,6 +130,22 @@ function fotoHeaderCss(): string
     return '<style>:root{--foto:url("' . $f . '")}</style>';
 }
 
+/** Etiqueta de Google (GTM-5XLZ9KJW). Va justo después de <head>. Solo en estoypadel.com.ar: en local y en el túnel no se carga, así no ensucia las estadísticas. */
+function etiquetaGoogle(): string
+{
+    $host = strtolower(preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+    if ($host !== 'estoypadel.com.ar' && !str_ends_with($host, '.estoypadel.com.ar')) return '';
+    return <<<'HTML'
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5XLZ9KJW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+
+HTML;
+}
+
 /** Link absoluto de la carpeta del sitio (para la vista previa de WhatsApp y los links para compartir) */
 function urlBase(): string
 {

@@ -35,6 +35,7 @@ $iOk    = $ico('<path d="M20 6 9 17l-5-5"/>');
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<?= etiquetaGoogle() ?>
 <meta charset="UTF-8">
 <base href="<?= $e(rutaBase()) ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
