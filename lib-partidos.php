@@ -442,7 +442,7 @@ function rolJugadorJs(): string
     return cuentaPerfilJs() . "<script>window.pintarRolJug=()=>{let y={};try{y=JSON.parse(localStorage.getItem('pd_yo')||'{}')||{}}catch{}"
         . "const n=String(y.n||'').trim();document.querySelectorAll('.rol-jug').forEach(a=>{a.hidden=!n;"
         . "a.querySelector('[data-n]').textContent=n?'· '+(a.hasAttribute('data-full')?n:n.split(/\\s+/)[0]):'';"
-        . "if(!a.hasAttribute('data-cuenta'))a.title=n?'Estás como jugador: '+n+'. Ver tus partidos':''});document.querySelectorAll('.rol-acc').forEach(a=>a.hidden=!!n)};pintarRolJug();</script>";
+        . "if(!a.hasAttribute('data-cuenta'))a.title=n?'Estás como jugador: '+n+'. Ver tus partidos':''});document.querySelectorAll('.rol-acc').forEach(a=>a.hidden=!!n);document.querySelectorAll('[data-olvidar]').forEach(a=>a.hidden=!n)};pintarRolJug();</script>";
 }
 
 /** Botón ☰ del encabezado (celular y escritorio; abre menuMovilHtml) */
@@ -455,7 +455,7 @@ function menuBtnHtml(): string
 /**
  * Menú ☰ (celular y escritorio). En pantallas chicas reemplaza las etiquetas de rol y ciudad del encabezado, que no entran.
  * Muestra la ciudad completa (aunque sea larga), cómo estás navegando (Admin / Club / Jugador / Soy club), extras de la página
- * y "Salir" si hay sesión de club o de admin.
+ * y "Salir": de admin, de club, de la cuenta o, para el jugador sin cuenta, borrar sus datos de este celular.
  * Se incluye una vez por página, antes de rolJugadorJs(). $extra: filas ya escapadas (<a class="mm-i">…</a>).
  * Lee la sesión que ya leyó rolHtml() al principio de la página (queda guardada), así que se puede llamar al final.
  */
@@ -484,15 +484,22 @@ function menuMovilHtml(PDO $pdo, ?string $ciudad, string $extra = ''): string
     if (!$c) $h .= '<p class="mm-k">¿Sos un club?</p>' . $fila('mm-club', 'clubes.php', 'Entrar como club', 'Publicá partidos a los que les falta gente');
     $h .= '<p class="mm-k">Ayuda</p>' . $fila('mm-ayuda', 'como-funciona.php', '¿Cómo funciona?', 'Jugadores, clubes y preguntas frecuentes');
     $h .= $extra;
-    // Salir: el de admin cierra toda la sesión (también la de club); el de club, solo la del club
-    if ($s['admin'] || $c || $u) $h .= '<p class="mm-k">Tu sesión</p>';
+    // Salir: el de admin cierra toda la sesión (también la de club); el de club, solo la del club.
+    // El jugador sin cuenta no tiene sesión: su "Salir" borra sus datos de este celular (pd_yo). Va oculto y lo muestra
+    // pintarRolJug() cuando hay perfil guardado; si no hay ninguna otra sesión, el título "Tu sesión" se oculta con él.
+    $hay = $s['admin'] || $c || $u;
+    $h .= '<p class="mm-k"' . ($hay ? '' : ' data-olvidar hidden') . '>Tu sesión</p>';
     if ($s['admin'] || $c) $h .= $s['admin']
         ? $fila('mm-salir', 'admin.php?salir=1', 'Salir', $c ? 'Cerrar la sesión de admin y de club en este dispositivo' : 'Cerrar la sesión de admin en este dispositivo')
         : $fila('mm-salir', 'clubes.php?salir=1', 'Salir', 'Cerrar la sesión del club en este dispositivo');
     if ($u) $h .= $fila('mm-salir', 'cuenta.php?a=salir&amp;c=' . $e(cuentaCsrf()), 'Salir de mi cuenta', 'Cerrar tu cuenta de jugador en este celular');
+    else $h .= $fila('mm-salir', 'index.php', $hay ? 'Salir como jugador' : 'Salir', 'Borrar tu nombre y tus datos de este celular', ' data-olvidar hidden');
     return $h . '</dialog>'
         . "<script>{const d=document.getElementById('menuMovil');document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>d.showModal()));"
-        . "d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-menu-cerrar]'))d.close()})}</script>";
+        . "d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-menu-cerrar]'))d.close()});"
+        . "d.querySelector('a[data-olvidar]')?.addEventListener('click',e=>{e.preventDefault();"
+        . "if(!confirm('¿Salir? Se borran tu nombre y tus datos de este celular.'))return;"
+        . "try{localStorage.removeItem('pd_yo')}catch{}location.href=e.currentTarget.href})}</script>";
 }
 
 /**
