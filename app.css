@@ -365,6 +365,7 @@ a.mm-i:active{background:#ffffff12}
 .mm-i.rol-admin b,.mm-i.rol-club b,.mm-i.rol-jug b{color:inherit}
 .mm-i.mm-salir{color:#ff6b5f}
 .mm-i.mm-ayuda{color:var(--amarillo)}.mm-i.mm-ayuda b{color:#fff}
+.mm-i.mm-cuenta{color:#5ac8fa}.mm-i.mm-cuenta b{color:#fff}
 /* Escritorio: panel arriba a la derecha, debajo del ☰ */
 @media (min-width:641px){
   .mm{margin:12px 12px auto auto;width:380px;max-width:calc(100% - 24px);max-height:calc(100dvh - 24px);border-radius:22px;padding-bottom:12px}

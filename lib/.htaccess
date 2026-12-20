@@ -1,0 +1,2 @@
+# Librerías de terceros (PHPMailer): solo se cargan desde PHP, no se sirven por web.
+Require all denied

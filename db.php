@@ -37,6 +37,7 @@ function getDB(): PDO
         ]);
         $pdo->exec('PRAGMA journal_mode=WAL;');
         $pdo->exec('PRAGMA foreign_keys=ON;');
+        $pdo->exec('PRAGMA busy_timeout=3000;');   // si otra visita está escribiendo, espera hasta 3 s en vez de fallar
 
     } else {
         // ---- MySQL -----------------------------------------
@@ -571,6 +572,51 @@ function crearEsquema(PDO $pdo): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS confirmaciones (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, wa_hash TEXT NOT NULL, club_id INTEGER, creado_en TEXT NOT NULL)");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_conf_wa ON confirmaciones(wa_hash)");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_conf_post ON confirmaciones(post_id)");
+
+    // ---- Cuentas de jugadores (opcionales; ver lib-cuenta.php) ----
+    //  SQL que sirve igual en MySQL: fechas en texto UTC 'Y-m-d H:i:s' calculadas en PHP, sin funciones de fecha.
+    //  El email se guarda en minúsculas. De sesiones y links solo se guarda el hash del token.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS usuarios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL UNIQUE,
+        email_ok_en TEXT,
+        pass_hash TEXT,
+        nombre TEXT,
+        whatsapp TEXT,
+        wa_hash TEXT,
+        categoria TEXT,
+        lado TEXT,
+        ciudad_id INTEGER,
+        creado_en TEXT NOT NULL,
+        ultimo_ingreso TEXT
+    )");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS usuario_sesiones (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario_id INTEGER NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        creado_en TEXT NOT NULL,
+        usado_en TEXT NOT NULL,
+        expira_en TEXT NOT NULL,
+        agente TEXT
+    )");
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_usess_usuario ON usuario_sesiones(usuario_id)");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS usuario_tokens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario_id INTEGER NOT NULL,
+        tipo TEXT NOT NULL,
+        token_hash TEXT NOT NULL UNIQUE,
+        creado_en TEXT NOT NULL,
+        expira_en TEXT NOT NULL,
+        usado_en TEXT
+    )");
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_utok_usuario ON usuario_tokens(usuario_id, tipo)");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS cuenta_intentos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        clave_hash TEXT NOT NULL,
+        tipo TEXT NOT NULL,
+        creado_en TEXT NOT NULL
+    )");
+    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_cint ON cuenta_intentos(clave_hash, tipo, creado_en)");
 }
 
 /** Usuario de Instagram inventado a partir del nombre (solo para avisos demo). */

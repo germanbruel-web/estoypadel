@@ -80,7 +80,7 @@ $tablero = 'index.php' . ($ciudadSlug !== '' ? '?c=' . rawurlencode($ciudadSlug)
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="partidos.css?v=13">
-<link rel="stylesheet" href="app.css?v=24"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=25"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
 <div class="bar"><div class="in">

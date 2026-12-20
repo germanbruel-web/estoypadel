@@ -298,7 +298,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 guardarAjuste($pdo, 'duracion', (string) $duracion);
                 guardarAjuste($pdo, 'limite_horas', (string) $limite);
                 guardarAjuste($pdo, 'limite_contactos', (string) $limC);
-                foreach (['permitir_pareja', 'permitir_manana', 'mostrar_como_funciona'] as $k) {
+                foreach (['permitir_pareja', 'permitir_manana', 'mostrar_como_funciona', 'cuentas_activas'] as $k) {
                     guardarAjuste($pdo, $k, isset($_POST[$k]) ? '1' : '0');
                 }
                 flash('Ajustes guardados.');
@@ -681,6 +681,11 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('Bloqueo quitado.');
                 volver('contactos');
 
+            case 'cuenta_borrar':
+                cuentaBorrar($pdo, (int) ($_POST['id'] ?? 0));
+                flash('Cuenta borrada, con sus sesiones y links.');
+                volver('cuentas');
+
             case 'pass_cambiar':
                 $nueva = (string) ($_POST['nueva'] ?? '');
                 if (!password_verify((string) ($_POST['actual'] ?? ''), $hashGuardado)) throw new RuntimeException('La contraseña actual no es correcta.');
@@ -697,7 +702,7 @@ if ($logueado && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
-$tab = in_array($_GET['tab'] ?? '', ['visitas', 'contactos', 'ciudades', 'ajustes', 'logo', 'banners', 'avisos', 'clubes', 'partidos'], true) ? $_GET['tab'] : 'visitas';
+$tab = in_array($_GET['tab'] ?? '', ['visitas', 'contactos', 'ciudades', 'ajustes', 'logo', 'banners', 'avisos', 'clubes', 'partidos', 'cuentas'], true) ? $_GET['tab'] : 'visitas';
 $todasCiudades = $logueado ? array_column($pdo->query("SELECT id, nombre FROM ciudades ORDER BY orden, nombre")->fetchAll(), 'nombre', 'id') : [];
 // Link base del sitio, para mostrar los links de cada ciudad
 $baseUrl = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')
@@ -985,7 +990,7 @@ tr.editar.abierto{display:table-row}
     <div class="acts"><a class="btn sec sm" href="index.php" target="_blank" style="text-decoration:none">Ver sitio</a><a class="btn sec sm" href="?salir=1" style="text-decoration:none">Salir</a></div>
   </div>
   <nav>
-    <?php foreach (['visitas' => 'Visitas', 'contactos' => 'Contactos', 'ciudades' => 'Ciudades', 'ajustes' => 'Ajustes', 'logo' => 'Logo', 'banners' => 'Banners', 'avisos' => 'Avisos', 'clubes' => 'Clubes', 'partidos' => 'Partidos'] as $k => $v): ?>
+    <?php foreach (['visitas' => 'Visitas', 'contactos' => 'Contactos', 'ciudades' => 'Ciudades', 'ajustes' => 'Ajustes', 'logo' => 'Logo', 'banners' => 'Banners', 'avisos' => 'Avisos', 'clubes' => 'Clubes', 'partidos' => 'Partidos', 'cuentas' => 'Cuentas'] as $k => $v): ?>
       <a href="?tab=<?= $k ?>" class="<?= $tab === $k ? 'on' : '' ?>"><?= $v ?></a>
     <?php endforeach; ?>
   </nav>
@@ -1017,6 +1022,8 @@ tr.editar.abierto{display:table-row}
       ] as $k => $txt): ?>
         <label class="check"><input type="checkbox" name="<?= $k ?>" <?= leerAjuste($pdo, $k, '1') === '1' ? 'checked' : '' ?>> <?= h($txt) ?></label>
       <?php endforeach; ?>
+      <label class="check"><input type="checkbox" name="cuentas_activas" <?= leerAjuste($pdo, 'cuentas_activas', '0') === '1' ? 'checked' : '' ?>> Cuentas de jugadores (registro con email)</label>
+      <p class="hint" style="margin-top:0">Apagado: no aparece en el menú y /cuenta solo lo podés usar vos, para probar. Antes de prenderlo, el correo tiene que estar configurado en el servidor (data/correo.php).</p>
       <label for="li">Límite anti-spam: 1 aviso por IP y por celular cada (horas)</label>
       <input type="number" id="li" name="limite_horas" min="0" max="24" value="<?= h(leerAjuste($pdo, 'limite_horas', '4')) ?>" style="max-width:160px">
       <p class="hint">0 = sin límite. El límite de 1 aviso por WhatsApp por día se mantiene siempre.</p>
@@ -1579,6 +1586,43 @@ tr.editar.abierto{display:table-row}
             <td><?php if ($a['foto'] && preg_match('/^f-[a-f0-9]{32}\.(webp|jpg)$/', $a['foto'])): ?><a href="uploads/fotos/<?= h($a['foto']) ?>" target="_blank" rel="noopener" title="Ver foto"><img src="uploads/fotos/<?= h($a['foto']) ?>" alt="Foto" width="28" height="28" style="border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px"></a><?php endif; ?><?= h($a['nombre1']) ?><?= $a['nombre2'] ? ' y ' . h($a['nombre2']) : '' ?> <span class="tag"><?= h($a['categoria1']) ?></span></td>
             <td class="hide-sm"><?= h($a['whatsapp']) ?><?php if ($a['instagram']): ?><br><a class="hint" href="https://instagram.com/<?= h(rawurlencode($a['instagram'])) ?>" target="_blank" rel="noopener">@<?= h($a['instagram']) ?></a><?php endif; ?></td>
             <td><form method="post" onsubmit="return confirm('¿Eliminar este aviso?')"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="accion" value="aviso_borrar"><input type="hidden" name="tab" value="avisos"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn del sm">Eliminar</button></form></td>
+          </tr>
+        <?php endforeach; ?>
+      </table>
+      <?php endif; ?>
+    </div>
+
+  <?php elseif ($tab === 'cuentas'):
+      cuentaLimpiar($pdo);
+      $totCuentas = (int) $pdo->query("SELECT COUNT(*) FROM usuarios")->fetchColumn();
+      $totVerif   = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE email_ok_en IS NOT NULL")->fetchColumn();
+      $buscar = mb_substr(strtolower(trim((string) ($_GET['q'] ?? ''))), 0, 190);
+      if ($buscar !== '') {
+          $qc = $pdo->prepare("SELECT * FROM usuarios WHERE email LIKE :q ESCAPE '\\' ORDER BY id DESC LIMIT 100");
+          $qc->execute([':q' => '%' . addcslashes($buscar, '%_\\') . '%']);
+      } else {
+          $qc = $pdo->query("SELECT * FROM usuarios ORDER BY id DESC LIMIT 50");
+      }
+      $cuentas = $qc->fetchAll();
+      $fechaAr = fn(?string $f) => $f ? date('d/m/Y H:i', strtotime($f . ' UTC')) : '—'; ?>
+    <div class="box">
+      <h2>Cuentas de jugadores</h2>
+      <p class="sub"><?= $totCuentas ?> en total · <?= $totVerif ?> con el email confirmado. <?= CUENTAS_ACTIVAS ? 'El registro está abierto.' : 'El registro está apagado (se prende en Ajustes): solo vos podés usar <a href="cuenta.php" target="_blank">/cuenta</a> para probar.' ?></p>
+      <form method="get" class="row" style="align-items:flex-end">
+        <input type="hidden" name="tab" value="cuentas">
+        <div><label for="qc">Buscar por email</label><input type="search" id="qc" name="q" value="<?= h($buscar) ?>" maxlength="190"></div>
+        <div style="flex:0"><button class="btn sec">Buscar</button></div>
+      </form>
+      <?php if (!$cuentas): ?><p class="sub" style="margin-top:14px"><?= $buscar !== '' ? 'No hay cuentas con ese email.' : 'Todavía no hay cuentas.' ?></p><?php else: ?>
+      <table style="margin-top:14px">
+        <tr><th>Email</th><th>Nombre</th><th class="hide-sm">Creada</th><th class="hide-sm">Último ingreso</th><th></th></tr>
+        <?php foreach ($cuentas as $uc): ?>
+          <tr>
+            <td style="overflow-wrap:anywhere"><?= h($uc['email']) ?><?= $uc['email_ok_en'] ? '' : ' <span class="tag">Sin confirmar</span>' ?></td>
+            <td><?= h($uc['nombre'] ?? '—') ?><?= $uc['categoria'] ? ' <span class="tag">' . h($uc['categoria']) . '</span>' : '' ?></td>
+            <td class="hide-sm"><?= h($fechaAr($uc['creado_en'])) ?></td>
+            <td class="hide-sm"><?= h($fechaAr($uc['ultimo_ingreso'])) ?></td>
+            <td><form method="post" onsubmit="return confirm('¿Borrar esta cuenta? No se puede deshacer.')"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="accion" value="cuenta_borrar"><input type="hidden" name="tab" value="cuentas"><input type="hidden" name="id" value="<?= (int) $uc['id'] ?>"><button class="btn del sm">Borrar</button></form></td>
           </tr>
         <?php endforeach; ?>
       </table>

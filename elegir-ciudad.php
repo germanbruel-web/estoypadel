@@ -45,7 +45,7 @@ p.sub{color:var(--soft);margin:0 0 26px}
 .lista a span{background:linear-gradient(135deg,#ffe14d,#ffb020)}
 .lista a:hover,.lista a:focus-visible{border-color:#ffd23f99}
 </style>
-<link rel="stylesheet" href="app.css?v=24">
+<link rel="stylesheet" href="app.css?v=25">
 </head>
 <body>
 <?php require __DIR__ . '/onboarding.php'; ?>

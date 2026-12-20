@@ -86,6 +86,7 @@ $cfg = json_encode([
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 $tablero = 'index.php?c=' . rawurlencode($ciudad['slug'] ?? '');
 $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9L3.2 15.8l1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+if (CUENTAS_ACTIVAS) usuarioSesion();   // antes de mandar la página: renueva la sesión de la cuenta
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -112,9 +113,10 @@ $iconoVeri = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="partidos.css?v=13">
-<link rel="stylesheet" href="app.css?v=24"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=25"><?= fotoHeaderCss() ?>
 </head>
 <body class="pg">
+<?= cuentaPerfilJs() ?>
 <div class="bar"><div class="in">
   <a href="<?= $e($tablero) ?>" aria-label="Ir al tablero de ESTOY padel"><?php if (LOGO_URL !== ''): ?><img src="<?= $e(LOGO_URL) ?>" alt="ESTOY padel"><?php else: ?><b>ESTOY padel<sup>®</sup></b><?php endif; ?></a>
   <div><?= $rolTop ?><?php if ($ciudad): ?><a class="pill pill-city" href="<?= $e($tablero) ?>"><?= $e($ciudad['nombre']) ?></a><?php endif; ?><?= menuBtnHtml() ?></div>

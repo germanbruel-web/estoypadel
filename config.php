@@ -163,6 +163,9 @@ define('HERO_IMG',          ajuste('hero', ''));
 // 0 = sin límite.
 define('LIMITE_CONTACTOS',      (int) ajuste('limite_contactos', '10'));
 
+// Cuentas de jugadores (opcionales, cuenta.php). Apagado: no aparecen en el menú y /cuenta solo lo usa el admin para probar.
+define('CUENTAS_ACTIVAS', ajuste('cuentas_activas', '0') === '1');
+
 // ------------------------------------------------------------
 //  SAL SECRETA para los hash de IP y de los links de gestión.
 //  Vive en data/ip.salt (fuera de git; /data no se sirve por HTTP).

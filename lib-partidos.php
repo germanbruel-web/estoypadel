@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/lib-cuenta.php';
 
 // Los partidos los publican solo los clubes, con uno de sus accesos (clubes.php). El administrador da los accesos.
 const PARTIDOS_LIMITE_DIA_CLUB   = 40;  // partidos por día de un mismo club
@@ -421,7 +422,11 @@ function rolHtml(PDO $pdo): string
     if ($s['admin']) $h .= '<a class="rol rol-admin" href="admin.php" title="Estás como administrador. Ir al panel"><i></i><span>Admin</span></a>';
     if ($c = accesoSesion($pdo)) $h .= '<a class="rol rol-club" href="clubes.php" title="' . $e('Estás como club: ' . $c['nombre'] . '. Ir al panel del club') . '"><i></i><b>Club</b><span>· ' . $e($c['nombre']) . '</span></a>';
     $gestion = $h !== '';
-    $h .= '<a class="rol rol-jug" href="index.php#tus" title="Estás como jugador. Ver tus partidos" hidden><i></i><b>Jugador</b><span data-n></span></a>';
+    // Con cuenta abierta, la etiqueta de jugador lleva a "Mi cuenta"
+    $cuenta = (CUENTAS_ACTIVAS || $s['admin']) && usuarioSesion();
+    $h .= $cuenta
+        ? '<a class="rol rol-jug" href="cuenta.php" title="Tu cuenta" data-cuenta hidden><i></i><b>Jugador</b><span data-n></span></a>'
+        : '<a class="rol rol-jug" href="index.php#tus" title="Estás como jugador. Ver tus partidos" hidden><i></i><b>Jugador</b><span data-n></span></a>';
     if (!$gestion) $h .= '<a class="rol rol-acc" href="clubes.php" title="Para clubes: entrá para publicar partidos"><span>Acceso Club</span></a>';
     return $h;
 }
@@ -433,10 +438,11 @@ function rolHtml(PDO $pdo): string
  */
 function rolJugadorJs(): string
 {
-    return "<script>window.pintarRolJug=()=>{let y={};try{y=JSON.parse(localStorage.getItem('pd_yo')||'{}')||{}}catch{}"
+    // Con cuenta abierta, primero se copian sus datos a pd_yo (cuentaPerfilJs)
+    return cuentaPerfilJs() . "<script>window.pintarRolJug=()=>{let y={};try{y=JSON.parse(localStorage.getItem('pd_yo')||'{}')||{}}catch{}"
         . "const n=String(y.n||'').trim();document.querySelectorAll('.rol-jug').forEach(a=>{a.hidden=!n;"
         . "a.querySelector('[data-n]').textContent=n?'· '+(a.hasAttribute('data-full')?n:n.split(/\\s+/)[0]):'';"
-        . "a.title=n?'Estás como jugador: '+n+'. Ver tus partidos':''});document.querySelectorAll('.rol-acc').forEach(a=>a.hidden=!!n)};pintarRolJug();</script>";
+        . "if(!a.hasAttribute('data-cuenta'))a.title=n?'Estás como jugador: '+n+'. Ver tus partidos':''});document.querySelectorAll('.rol-acc').forEach(a=>a.hidden=!!n)};pintarRolJug();</script>";
 }
 
 /** Botón ☰ del encabezado (celular y escritorio; abre menuMovilHtml) */
@@ -469,13 +475,21 @@ function menuMovilHtml(PDO $pdo, ?string $ciudad, string $extra = ''): string
     $h .= $fila('rol-jug', 'index.php#tus', 'Jugador <span data-n></span>', 'Ver tus partidos', ' data-full hidden');
     // Sin sesión ni perfil de jugador: visitante (se oculta cuando aparece "Jugador")
     if (!$s['admin'] && !$c) $h .= $fila('rol-acc', 'index.php', 'Visitante', 'Ir al tablero. Cuando publiques o te sumes a un partido, figurás como jugador');
+    // Cuenta del jugador (opcional). Con el interruptor apagado solo la ve el admin, para probar.
+    $hayCuentas = CUENTAS_ACTIVAS || $s['admin'];
+    $u = $hayCuentas ? usuarioSesion() : null;
+    if ($hayCuentas && !$c) $h .= '<p class="mm-k">Tu cuenta</p>' . ($u
+        ? $fila('mm-cuenta', 'cuenta.php', 'Mi cuenta', 'Tus datos, contraseña y sesión')
+        : $fila('mm-cuenta', 'cuenta.php', 'Entrar o crear cuenta', 'Opcional: tus datos se completan solos en cualquier celular'));
     if (!$c) $h .= '<p class="mm-k">¿Sos un club?</p>' . $fila('mm-club', 'clubes.php', 'Entrar como club', 'Publicá partidos a los que les falta gente');
     $h .= '<p class="mm-k">Ayuda</p>' . $fila('mm-ayuda', 'como-funciona.php', '¿Cómo funciona?', 'Jugadores, clubes y preguntas frecuentes');
     $h .= $extra;
     // Salir: el de admin cierra toda la sesión (también la de club); el de club, solo la del club
-    if ($s['admin'] || $c) $h .= '<p class="mm-k">Tu sesión</p>' . ($s['admin']
+    if ($s['admin'] || $c || $u) $h .= '<p class="mm-k">Tu sesión</p>';
+    if ($s['admin'] || $c) $h .= $s['admin']
         ? $fila('mm-salir', 'admin.php?salir=1', 'Salir', $c ? 'Cerrar la sesión de admin y de club en este dispositivo' : 'Cerrar la sesión de admin en este dispositivo')
-        : $fila('mm-salir', 'clubes.php?salir=1', 'Salir', 'Cerrar la sesión del club en este dispositivo'));
+        : $fila('mm-salir', 'clubes.php?salir=1', 'Salir', 'Cerrar la sesión del club en este dispositivo');
+    if ($u) $h .= $fila('mm-salir', 'cuenta.php?a=salir&amp;c=' . $e(cuentaCsrf()), 'Salir de mi cuenta', 'Cerrar tu cuenta de jugador en este celular');
     return $h . '</dialog>'
         . "<script>{const d=document.getElementById('menuMovil');document.querySelectorAll('[data-menu]').forEach(b=>b.addEventListener('click',()=>d.showModal()));"
         . "d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-menu-cerrar]'))d.close()})}</script>";

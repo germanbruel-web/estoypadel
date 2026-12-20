@@ -12,10 +12,16 @@
 ```
 padel-disponible/
 ├── CLAUDE.md
-├── .htaccess          # Links cortos: /p/<id>-... → partido.php, /club/<slug> → club.php · bloquea .md y archivos/carpetas con punto
+├── .htaccess          # Links cortos: /p/<id>-... → partido.php, /club/<slug> → club.php, /cuenta[/v|e|r/<token>] → cuenta.php · bloquea .md y archivos/carpetas con punto
 ├── config.php         # Constantes globales; la mayoría se lee de la tabla `ajustes` (editable en admin)
 ├── db.php             # Conexión PDO + creación/migración de esquema (disponibilidades, partidos, clubes, ciudades, banners, estadísticas…)
 ├── lib-partidos.php   # Lógica compartida: partidos que buscan jugador, clubes, ciudades, roles, cifrado de accesos
+├── lib-cuenta.php     # Cuentas opcionales de jugadores: sesión (cookie pd_cuenta), links por email, límites, CSRF
+├── lib-correo.php     # Envío de emails por SMTP (PHPMailer en lib/phpmailer/); sin data/correo.php, en local los guarda en data/correo-log/
+├── cuenta.php         # Crear cuenta, entrar (contraseña o link mágico), olvidé mi contraseña, Mi cuenta
+├── correo.ejemplo.php # Modelo de data/correo.php (sin datos reales)
+├── backup.php         # Copia diaria de la base (solo consola/cron): data/backups/, últimos 14 días
+├── lib/               # Terceros, sin composer (.htaccess deny all): phpmailer/ = PHPMailer 6.12.0 (ver LEEME.txt con los sha256)
 ├── api.php            # API JSON: GET lista / POST action=create|delete|partido_*
 ├── index.php          # Tablero principal mobile-first (jugadores disponibles + formulario)
 ├── elegir-ciudad.php  # "¿Dónde jugás?" — incluido por index.php, no se abre directo
@@ -28,7 +34,7 @@ padel-disponible/
 ├── seed.php           # Datos de ejemplo (solo localhost)
 ├── app.css, partidos.css, tw.css, img/, *.png, og-*.jpg|png
 ├── robots.txt, llms.txt, sitemap.php  # Buscadores e IA (/sitemap.xml → sitemap.php vía .htaccess)
-├── data/              # .htaccess deny all · padel.sqlite · accesos.key (llave AES) — fuera de git
+├── data/              # .htaccess deny all · padel.sqlite · accesos.key (llave AES) · correo.php (buzón SMTP) · backups/ — fuera de git
 ├── uploads/           # Imágenes subidas desde admin; .htaccess bloquea ejecutar scripts — fuera de git
 └── RESPALDO/          # Copias viejas, backups de base y zips de subida; .htaccess deny all — fuera de git
 ```
@@ -52,6 +58,8 @@ Una aprobación vale para ese cambio solo: el siguiente se vuelve a preguntar.
 - Limpiar y validar WhatsApp: solo dígitos, longitud 10–15.
 - Honeypot anti-spam: campo `website` debe llegar vacío en POST.
 - PIN de baja: mínimo 4 caracteres, almacenar con `password_hash`.
+- Cuentas: nunca devolver el email de un usuario en respuestas públicas (API, tablero, partidos). Respuestas iguales exista o no la cuenta ("Si el email está registrado…"). De sesiones y links solo se guarda el hash del token.
+- `data/correo.php` (contraseña del buzón) vive solo en el servidor: nunca al repo ni al chat.
 
 ## Reglas de trabajo
 - Proponer plan breve antes de cambios amplios (> 2 archivos o lógica core).
@@ -85,6 +93,8 @@ Una aprobación vale para ese cambio solo: el siguiente se vuelve a preguntar.
   - El botón **Confirmar** del panel marca al jugador y abre WhatsApp con el mensaje listo (`partidoConfirmar`).
   - Nivel: no se limita quién se suma; el panel le muestra al club señales (nivel comparado con el partido, veces que ya lo confirmaron, en cuántos otros está anotado a esa hora).
   - Al confirmar a todos los que faltan (una pareja = 2), el partido se cierra solo y los que esperaban quedan `sin_lugar` ("Esta vez no quedaste"). El historial de confirmaciones vive en `confirmaciones` (huella del WhatsApp, sin el número).
+
+- **Cuentas de jugadores (opcionales).** Jugar sin cuenta sigue funcionando igual. La cuenta guarda email, nombre, WhatsApp (sin verificar), categoría y lado, y los copia a `pd_yo` (el perfil del celular) con `cuentaPerfilJs()`. Se entra con contraseña o con link mágico; el email se confirma con un link. Interruptor `cuentas_activas` en admin (apagado: solo el admin usa /cuenta). Sin verificación de WhatsApp ni tilde de nivel por cuenta. Etapas siguientes: formularios que se completan solos y "Mis avisos/partidos" desde cualquier dispositivo; foto de perfil.
 
 ## Extensibilidad prevista
 - Agregar club o ciudad: desde `admin.php` (tablas `clubes`, `club_accesos`, `ciudades`).

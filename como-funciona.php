@@ -48,7 +48,7 @@ $iOk    = $ico('<path d="M20 6 9 17l-5-5"/>');
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="partidos.css?v=13">
-<link rel="stylesheet" href="app.css?v=24"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=25"><?= fotoHeaderCss() ?>
 <style>
 main{padding-bottom:120px}
 .cf-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
@@ -225,6 +225,8 @@ main{padding-bottom:120px}
         <p>Desde el celular donde lo publicaste, tocá "Dar de baja" en tu tarjeta (dice "Tu aviso"). Desde otro celular, tocá "¿Es tuyo? Borralo con tu PIN" y poné el PIN de 4 números. El PIN no se puede recuperar.</p></details>
       <details><summary>¿Por qué me piden nombre y celular para contactar?</summary>
         <p>Para cuidar a los jugadores: así nadie puede juntar números para mandar spam. Tus datos quedan guardados en tu celular y la próxima vez ya aparecen completos.</p></details>
+      <?php if (CUENTAS_ACTIVAS): ?><details><summary>¿Necesito una cuenta?</summary>
+        <p>No. Podés publicarte y sumarte a partidos sin cuenta. La cuenta es opcional: guarda tu email, tu nombre, tu WhatsApp, tu categoría y tu lado, y los completa solos en cualquier celular donde entres. Podés entrar con contraseña o con un link que te llega al email, y borrar la cuenta cuando quieras desde "Mi cuenta". <a href="cuenta.php">Entrar o crear cuenta</a>.</p></details><?php endif; ?>
       <details><summary>¿Quién ve mi WhatsApp?</summary>
         <p>No se muestra en la página. Solo se le da a quien toca "Contactar" y deja su nombre y celular, y queda registrado quién lo pidió. En los partidos de club, tu número lo ve solo el club. Para evitar abusos se guarda un registro cifrado de la conexión y del dispositivo, que no permite identificarte y se borra a las 24 horas.</p></details>
     </div>

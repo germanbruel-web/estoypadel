@@ -134,6 +134,7 @@ $resTxt = function (array $r): string {
     return $t ? implode(' · ', $t) : 'Todavía sin avisos';
 };
 $heroImg = HERO_IMG !== '' ? htmlspecialchars(HERO_IMG, ENT_QUOTES, 'UTF-8') : '';
+if (CUENTAS_ACTIVAS) usuarioSesion();   // antes de mandar la página: renueva la sesión de la cuenta
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -613,11 +614,12 @@ input.txt:focus,input.txt:focus-visible{outline:none;background:#333336;box-shad
    "(opcional)" conserva su gris. */
 .box .lab{color:var(--amarillo);font-size:16px}
 </style>
-<link rel="stylesheet" href="app.css?v=24"><?= fotoHeaderCss() ?>
+<link rel="stylesheet" href="app.css?v=25"><?= fotoHeaderCss() ?>
 <!-- CSS fijo de Tailwind (reset + utilidades usadas) y spinner. Va último, como lo inyectaba el CDN. -->
 <link rel="stylesheet" href="tw.css?v=2">
 </head>
 <body<?= ($bannersPorUbic['lateral_izq'] || $bannersPorUbic['lateral_der']) ? ' class="con-laterales"' : '' ?>>
+<?= cuentaPerfilJs() ?>
 <?php require __DIR__ . '/onboarding.php'; ?>
 <div class="wiz" id="wiz" hidden>
   <div class="wiz-top">

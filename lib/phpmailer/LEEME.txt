@@ -1,0 +1,7 @@
+PHPMailer 6.12.0 — https://github.com/PHPMailer/PHPMailer (commit d1ac35d784bf9f5e61b424901d5a014967f15b12)
+Copiado a mano, sin composer. Licencia LGPL 2.1 (ver LICENSE). Lo usa lib-correo.php.
+sha256:
+451486c23f7f82e822ddb0667237714d2ce265920c9ed9cf1128b4c5fc46b657  PHPMailer.php
+db2f51574ce9e004d32432dea93b354644aa0e05bc311e900b1254c77e5ad51d  SMTP.php
+22ab858ae438d98f58f41f38ad2191d1b0d59570aebea0463a7948cfae1021b7  Exception.php
+Para actualizar: bajar los 3 archivos de src/ de la nueva versión y comparar con el repositorio.

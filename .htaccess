@@ -1,11 +1,14 @@
 # Links cortos para compartir en WhatsApp
 #   /p/6766-sab-2030-club-sur  → partido.php?id=6766  (después del número, el texto es decorativo)
 #   /club/club-sur             → club.php?s=club-sur
+#   /cuenta, /cuenta/v|e|r/<t> → cuenta.php (links de los emails de la cuenta: verificar, entrar, contraseña nueva)
 # Si el hosting no tiene mod_rewrite, los links largos (partido.php?id=…) siguen funcionando.
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^p/([0-9]+)(-[a-z0-9-]*)?/?$ partido.php?id=$1 [L,QSA]
     RewriteRule ^club/([a-z0-9-]+)/?$ club.php?s=$1 [L,QSA]
+    RewriteRule ^cuenta/?$ cuenta.php [L,QSA]
+    RewriteRule ^cuenta/(v|e|r)/([A-Za-z0-9_-]{20,})/?$ cuenta.php?a=$1&t=$2 [L]
     RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
     # Archivos internos que llegan con el deploy desde git: no se sirven por web.
