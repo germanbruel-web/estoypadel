@@ -213,7 +213,7 @@ if (CUENTAS_ACTIVAS) usuarioSesion();   // antes de mandar la página: renueva l
     </div>
     <input class="hp" id="sWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="err hidden" id="sErr" role="alert"></p>
-    <button type="submit" class="go" id="sOk" style="margin-top:20px">Me sumo a las <?= $e($pub['hora']) ?> y espero confirmación</button>
+    <button type="submit" class="go" id="sOk" style="margin-top:20px">Me sumo y espero</button>
     <p class="hint" style="text-align:center">Tu WhatsApp solo lo ve el club.</p>
   </form>
   <?php endif; ?>
