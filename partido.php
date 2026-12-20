@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // ============================================================
 //  partido.php — Partidos que buscan jugador
-//  ?id=N (o /p/N-...)  → página del partido: "Me sumo" o, para quien lo armó, quiénes se sumaron
+//  ?id=N (o /p/N-...)  → página del partido: "Preguntar si hay lugar" o, para quien lo armó, quiénes se sumaron
 //  ?nuevo=1 → armar un partido: solo un club logueado (clubes.php). El administrador no arma partidos.
 // ============================================================
 require_once __DIR__ . '/lib-partidos.php';
@@ -194,10 +194,10 @@ if (CUENTAS_ACTIVAS) usuarioSesion();   // antes de mandar la página: renueva l
   <!-- Organizador: compartir y quiénes se sumaron (se completa con la API) -->
   <section id="panel" class="hidden" aria-live="polite"></section>
 
-  <!-- Jugador: me sumo -->
+  <!-- Jugador: preguntar si hay lugar (se suma a la lista y espera que el club lo confirme) -->
   <?php if ($pub['estado'] === 'abierto'): ?>
   <form class="box hidden" id="fSumo" novalidate>
-    <h2>Me sumo</h2>
+    <h2>Preguntar si hay lugar</h2>
     <div id="sPerfil" class="perfil hidden" style="margin-top:12px"></div>
     <div id="sDatos" style="margin-top:14px">
       <div class="campo"><label class="lab" for="sNom">Tu nombre y apellido</label><input class="txt" id="sNom" maxlength="60" autocomplete="name" placeholder="Ej: Laura Pérez"></div>
@@ -208,12 +208,12 @@ if (CUENTAS_ACTIVAS) usuarioSesion();   // antes de mandar la página: renueva l
     <?php // El partido ya está armado por el club: te sumás a esa hora, no se propone otra ?>
     <div style="display:flex;align-items:center;gap:12px;margin-top:4px;padding:12px 14px;border-radius:14px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff12">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;color:var(--limaV)"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-      <span>Te sumás al partido de las <b><?= $e($pub['hora']) ?> hs</b>
-        <small style="display:block;color:var(--soft2);margin-top:2px"><?= $e($pub['dia'] === 'hoy' ? 'Hoy · ' : ($pub['dia'] === 'manana' ? 'Mañana · ' : '')) ?><?= $e($pub['fecha_txt']) ?> · El horario lo fija el club</small></span>
+      <span>Partido de las <b><?= $e($pub['hora']) ?> hs</b> · <?= $e($pub['dia'] === 'hoy' ? 'Hoy · ' : ($pub['dia'] === 'manana' ? 'Mañana · ' : '')) ?><?= $e($pub['fecha_txt']) ?>
+        <small style="display:block;color:var(--soft2);margin-top:2px">Si el club sigue buscando, esperá que te contacte por WhatsApp.</small></span>
     </div>
     <input class="hp" id="sWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="err hidden" id="sErr" role="alert"></p>
-    <button type="submit" class="go" id="sOk" style="margin-top:20px">Me sumo a las <?= $e($pub['hora']) ?></button>
+    <button type="submit" class="go" id="sOk" style="margin-top:20px">Me sumo a las <?= $e($pub['hora']) ?> y espero confirmación</button>
     <p class="hint" style="text-align:center">Tu WhatsApp solo lo ve el club.</p>
   </form>
   <?php endif; ?>

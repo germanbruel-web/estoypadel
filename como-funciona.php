@@ -146,7 +146,7 @@ main{padding-bottom:120px}
       <h3><span class="cf-i c"><?= $iClub ?></span>Sumarme a un partido de club</h3>
       <ol class="cf-pasos">
         <li>En <b>"Partidos que buscan jugadores"</b> tocá uno. Ya tiene día y hora fijos.</li>
-        <li>Tocá <b>"Me sumo"</b>. Tu número lo ve solo el club.</li>
+        <li>En <b>"Preguntar si hay lugar"</b> completá tus datos y tocá <b>"Me sumo y espero confirmación"</b>. Tu número lo ve solo el club.</li>
         <li><b>Esperá la confirmación:</b> si el club te elige, te confirma por WhatsApp. Si el partido se completa con otros, lo ves en el partido: "Esta vez no quedaste".</li>
       </ol>
       <p class="cf-res"><?= $iOk ?><span>Podés esperar en hasta <b><?= SOLAPADOS_MAX ?> partidos a la misma hora</b>. Si te confirman en uno, te bajamos solos de los otros.</span></p>
