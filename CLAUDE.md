@@ -21,6 +21,7 @@ padel-disponible/
 ├── cuenta.php         # Crear cuenta, entrar (contraseña o link mágico), olvidé mi contraseña, Mi cuenta
 ├── correo.ejemplo.php # Modelo de data/correo.php (sin datos reales)
 ├── backup.php         # Copia diaria de la base (solo consola/cron): data/backups/, últimos 14 días
+├── demo-rellenar.php  # Rellena las ciudades demo con avisos y partidos de ejemplo para hoy y mañana (solo consola/cron, cada 48 h)
 ├── lib/               # Terceros, sin composer (.htaccess deny all): phpmailer/ = PHPMailer 6.12.0 (ver LEEME.txt con los sha256)
 ├── api.php            # API JSON: GET lista / POST action=create|delete|partido_*
 ├── index.php          # Tablero principal mobile-first (jugadores disponibles + formulario)
