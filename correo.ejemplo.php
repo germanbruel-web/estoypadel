@@ -13,4 +13,5 @@ return [
     'pass'      => '',                               // la contraseña del buzón, solo en data/correo.php
     'de'        => 'no-responder@estoypadel.com.ar',
     'de_nombre' => 'ESTOY padel',
+    // 'avisos' => 'otra@casilla.com',              // opcional: adónde llegan las altas de clubes (si no, a 'de')
 ];

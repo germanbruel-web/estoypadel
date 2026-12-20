@@ -30,6 +30,7 @@ padel-disponible/
 ├── partido.php        # Página de un partido (?id=N | /p/N-...) y alta (?nuevo=1, solo clubes)
 ├── club.php           # Página pública de un club (/club/<slug>)
 ├── clubes.php         # Login/panel de clubes ("Me falta gente")
+├── alta-club.php      # Formulario de alta para clubes sin usuario: manda los datos por email a ESTOY padel (no guarda nada)
 ├── como-funciona.php  # Ayuda para jugadores y clubes (pestaña "Ayuda", menú ☰ y "¿Cómo funciona?" del tablero)
 ├── admin.php          # Panel admin: ajustes, logo, banners, ciudades, clubes, moderación
 ├── seed.php           # Datos de ejemplo (solo localhost)
